@@ -17,6 +17,7 @@
 		EB66B2CF7715812066076448 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0855E96129EFDDF06967C857 /* SoundSynth.swift */; };
 		4FF7B0DD3A991B8FECD772AD /* GameConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581B8BAD68F1655591091343 /* GameConfig.swift */; };
 		CADE1BC93DCE076910017529 /* MonetizationConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */; };
+		E1D21831327E30CF1B9420CB /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDAF04C3627109D78B667D85 /* Palette.swift */; };
 		A72AAFA4AF1576A44FFA1C9F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9627E4089566C69D19BDF2F /* Theme.swift */; };
 		1D0EEE2874156E56E0D1ACA3 /* AdPacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D5FFE35A2C4D5D485E3F0F /* AdPacing.swift */; };
 		393328EBD928619859DC0E2F /* RingSimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3C319958EA0F8633C201354 /* RingSimulation.swift */; };
@@ -56,6 +57,7 @@
 		0855E96129EFDDF06967C857 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
 		581B8BAD68F1655591091343 /* GameConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameConfig.swift; sourceTree = "<group>"; };
 		E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationConfig.swift; sourceTree = "<group>"; };
+		BDAF04C3627109D78B667D85 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		C9627E4089566C69D19BDF2F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A2D5FFE35A2C4D5D485E3F0F /* AdPacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdPacing.swift; sourceTree = "<group>"; };
 		F3C319958EA0F8633C201354 /* RingSimulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingSimulation.swift; sourceTree = "<group>"; };
@@ -165,6 +167,7 @@
 			children = (
 				581B8BAD68F1655591091343 /* GameConfig.swift */,
 				E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */,
+				BDAF04C3627109D78B667D85 /* Palette.swift */,
 				C9627E4089566C69D19BDF2F /* Theme.swift */,
 			);
 			path = Config;
@@ -405,6 +408,7 @@
 				EB66B2CF7715812066076448 /* SoundSynth.swift in Sources */,
 				4FF7B0DD3A991B8FECD772AD /* GameConfig.swift in Sources */,
 				CADE1BC93DCE076910017529 /* MonetizationConfig.swift in Sources */,
+				E1D21831327E30CF1B9420CB /* Palette.swift in Sources */,
 				A72AAFA4AF1576A44FFA1C9F /* Theme.swift in Sources */,
 				1D0EEE2874156E56E0D1ACA3 /* AdPacing.swift in Sources */,
 				393328EBD928619859DC0E2F /* RingSimulation.swift in Sources */,

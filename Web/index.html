@@ -29,8 +29,8 @@ const CONFIG = {
   routeMarginDegrees: 3,       // extra room the fairness check wants around spikes
   routeTapGapSeconds: 0.22,    // quickest pair of taps the fairness check may ask for
   continueMinimumScore: 5,     // below this score a run is not worth continuing
-  runsBetweenAds: 5,           // finished runs before each interstitial ad
-  secondsBetweenAds: 180       // and time since the last ad, or since the game opened
+  secondsBetweenAds: 60,       // skipping the video shows an ad, but never two within this time
+  pointsPerPalette: 10         // the colors change every time the score grows by this much
 };
 
 // ---- Rules. No drawing in here. Travel is measured in laps since the start. ----
@@ -49,10 +49,9 @@ const lapDistance = (a, b) => { const d = Math.abs(a - b) % 1; return Math.min(d
 
 // Decides when an interstitial is allowed. Times are in seconds.
 class AdPacing {
-  constructor(config, now) { this.config = config; this.runs = 0; this.lastAd = now; }
-  runFinished() { this.runs += 1; }
-  adShown(now) { this.runs = 0; this.lastAd = now; }
-  isAdDue(now) { return this.runs >= this.config.runsBetweenAds && now - this.lastAd >= this.config.secondsBetweenAds; }
+  constructor(config) { this.config = config; this.lastAd = -Infinity; }
+  adShown(now) { this.lastAd = now; }
+  isAdDue(now) { return now - this.lastAd >= this.config.secondsBetweenAds; }
 }
 
 class RingSimulation {
@@ -174,6 +173,7 @@ const TEXTS = {
     paused: "Paused. Tap to continue",
     resume: "Tap to continue",
     watchVideo: "Watch a video to continue",
+    skip: "Skip",
     removeAds: "Remove ads",
     adsRemoved: "Ads are removed. Thank you!",
     best: "Best {}",
@@ -190,6 +190,7 @@ const TEXTS = {
     paused: "Duraklatıldı. Devam etmek için dokun",
     resume: "Devam etmek için dokun",
     watchVideo: "Devam etmek için video izle",
+    skip: "Geç",
     removeAds: "Reklamları kaldır",
     adsRemoved: "Reklamlar kaldırıldı. Teşekkürler!",
     best: "En iyi {}",
@@ -205,7 +206,8 @@ const TEXTS = {
     hint: "Tippen, um die Seite zu wechseln",
     paused: "Pausiert. Zum Fortsetzen tippen",
     resume: "Zum Fortsetzen tippen",
-    watchVideo: "Video ansehen und weiterspielen",
+    watchVideo: "Weiter mit Video",
+    skip: "Überspringen",
     removeAds: "Werbung entfernen",
     adsRemoved: "Die Werbung ist entfernt. Danke!",
     best: "Rekord {}",
@@ -222,6 +224,7 @@ const TEXTS = {
     paused: "En pausa. Toca para seguir",
     resume: "Toca para seguir",
     watchVideo: "Mira un video para seguir",
+    skip: "Saltar",
     removeAds: "Quitar anuncios",
     adsRemoved: "Anuncios quitados. ¡Gracias!",
     best: "Récord {}",
@@ -237,7 +240,8 @@ const TEXTS = {
     hint: "Touche pour changer de côté",
     paused: "En pause. Touche pour continuer",
     resume: "Touche pour continuer",
-    watchVideo: "Regarder une vidéo pour continuer",
+    watchVideo: "Continuer avec une vidéo",
+    skip: "Passer",
     removeAds: "Supprimer les pubs",
     adsRemoved: "Les pubs sont supprimées. Merci !",
     best: "Record {}",
@@ -254,6 +258,7 @@ const TEXTS = {
     paused: "Pausado. Toque para continuar",
     resume: "Toque para continuar",
     watchVideo: "Veja um vídeo para continuar",
+    skip: "Pular",
     removeAds: "Remover anúncios",
     adsRemoved: "Anúncios removidos. Obrigado!",
     best: "Recorde {}",
@@ -270,6 +275,7 @@ const TEXTS = {
     paused: "一時停止中。タップで再開",
     resume: "タップで再開",
     watchVideo: "動画を見て続ける",
+    skip: "スキップ",
     removeAds: "広告を削除",
     adsRemoved: "広告を削除しました。ありがとうございます！",
     best: "ベスト {}",
@@ -338,14 +344,22 @@ class SoundPlayer {
 }
 
 // ---- Drawing and input. ----
-const COLORS = { ground: '#0b1020', ring: [91, 106, 154], hotRing: [168, 92, 214], dot: '#35e6ff', spark: '#ffffff', spike: '#ff3d9a', text: '#e8ecff', quiet: '#9aa7d4' };
-const RETRY_DELAY = 0.35, FLIP_SECONDS = 0.08, GROW_SECONDS = 0.14, SHAKE_SECONDS = 0.3, TRAIL_SECONDS = 0.2;
-const LANE = 0.13;
+const COLORS = { ground: '#0b1020', spark: '#ffffff', text: '#e8ecff', quiet: '#9aa7d4' };
+// The colors move on to the next set every CONFIG.pointsPerPalette points. The same sets are in Sources/Config/Palette.swift.
+const PALETTES = [
+  { dot: '#35e6ff', spike: '#ff3d9a', ring: [91, 106, 154], hotRing: [168, 92, 214] },
+  { dot: '#8cff6b', spike: '#ff7a2f', ring: [79, 127, 134], hotRing: [208, 160, 60] },
+  { dot: '#ffd84a', spike: '#a07bff', ring: [138, 112, 92], hotRing: [255, 112, 98] },
+  { dot: '#c3b0ff', spike: '#ff5a4a', ring: [77, 111, 168], hotRing: [53, 196, 214] },
+  { dot: '#ff9f5a', spike: '#3df0d0', ring: [122, 90, 140], hotRing: [232, 90, 150] }
+];
+const RETRY_DELAY = 0.35, FLIP_SECONDS = 0.08, GROW_SECONDS = 0.14, SHAKE_SECONDS = 0.3, TRAIL_SECONDS = 0.2, WAVE_SECONDS = 0.5;
+const LANE = 0.13, MIDDLE = 0.42;
 const canvas = document.getElementById('game'), g = canvas.getContext('2d');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const sound = new SoundPlayer();
 let width = 0, height = 0, phase = 'ready', game = null, best = 0, newBest = false, hasFlipped = false;
-let lane = 1, clock = 0, overTime = 0, leftover = 0, lastFrame = 0, streak = 0, popTime = 1;
+let lane = 1, clock = 0, overTime = 0, leftover = 0, lastFrame = 0, streak = 0, popTime = 1, waveTime = 1;
 let pacing = null, usedContinue = false, offered = false, adsRemoved = false, pretend = null, notice = '', buttons = [];
 let trail = [], bits = [], born = new Map();
 
@@ -362,11 +376,13 @@ const say = (key, value = '') => TEXTS[language][key].replace('{}', value);
 // The best score and the pretend purchase stay in this browser where it allows that.
 const keep = (key, value) => { try { localStorage.setItem('aftermark-' + key, value); } catch { return; } };
 const kept = key => { try { return localStorage.getItem('aftermark-' + key); } catch { return null; } };
+const usePalette = score => Object.assign(COLORS, PALETTES[Math.floor(score / CONFIG.pointsPerPalette) % PALETTES.length]);
+usePalette(0);
 best = Number(kept('best')) || 0; adsRemoved = kept('adsRemoved') === 'yes';
 
 const newGame = () => new RingSimulation(CONFIG, Math.floor(Math.random() * 4294967296));
 function start() {
-  game = newGame(); phase = 'playing'; lane = 1; leftover = 0; streak = 0; popTime = 1;
+  usePalette(0); waveTime = 1; game = newGame(); phase = 'playing'; lane = 1; leftover = 0; streak = 0; popTime = 1;
   trail = []; bits = []; born = new Map(); usedContinue = false; offered = false; notice = '';
   sound.play('start');
 }
@@ -379,11 +395,12 @@ function press(x = -1, y = -1) {
   if (phase === 'playing') { game.flip(); hasFlipped = true; handleEvents(); }
   else if (phase === 'paused') phase = 'playing';
   else if (phase === 'ready') start();
+  else if (offered && x >= 0) return;   // next to an offer, only its two buttons work
   else retry();
 }
-// Turning down the video can bring an interstitial, but only when one is due.
+// Skipping the video brings a short ad, but never two within a minute.
 function retry() {
-  if (offered && !adsRemoved && pacing.isAdDue(clock)) showPretendAd('Pretend ad', 3, () => { phase = 'ready'; game = newGame(); lane = 1; trail = []; streak = 0; });
+  if (offered && !adsRemoved && pacing.isAdDue(clock)) showPretendAd('Pretend ad', 3, () => { phase = 'ready'; usePalette(0); game = newGame(); lane = 1; trail = []; streak = 0; });
   else start();
 }
 function watchVideo() {
@@ -400,6 +417,7 @@ function handleEvents() {
     if (e.kind === 'spark') {
       sound.play('spark' + Math.min(streak, SPARK_STEPS.length - 1));
       streak += 1; popTime = 0; burst(e, 8, COLORS.spark, 0.9, 0.35);
+      if (game.score % CONFIG.pointsPerPalette === 0) { usePalette(game.score); waveTime = 0; sound.play('start'); }
     }
     if (e.kind === 'miss') { streak = 0; sound.play('miss'); }
     if (e.kind === 'crash') { sound.play('crash'); burst(e, 14, COLORS.dot, 1.7, 0.6); burst(e, 8, COLORS.spike, 1.2, 0.6); }
@@ -417,12 +435,12 @@ function burst(e, count, color, speed, seconds) {
 function finish() {
   phase = 'over'; overTime = 0;
   newBest = game.score > best; best = Math.max(best, game.score);
-  keep('best', best); if (!usedContinue) pacing.runFinished();
+  keep('best', best);
   offered = !usedContinue && game.score >= CONFIG.continueMinimumScore;
   if (newBest) sound.play('newBest');
 }
 function advance(seconds) {
-  clock += seconds; popTime += seconds;
+  clock += seconds; popTime += seconds; waveTime += seconds;
   if (phase === 'pretend') {
     pretend.left -= seconds;
     if (pretend.left <= 0) { phase = 'over'; pretend.done(); }
@@ -466,9 +484,12 @@ function write(text, x, y, size, color, weight = 600, limit = width - 32) {
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, x, y, limit);
 }
-function pill(key, y, size, filled, action) {
+function pillWidth(key, size, limit) {
   g.font = `600 ${size}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
-  const text = say(key), w = Math.min(width - 32, g.measureText(text).width + size * 2.6), h = Math.max(44, size * 2.7), x = width / 2;
+  return Math.min(limit, g.measureText(say(key)).width + size * 2.6);
+}
+function pill(key, x, y, size, w, filled, action) {
+  const text = say(key), h = Math.max(44, size * 2.7);
   g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
   if (filled) { g.fillStyle = COLORS.dot; g.fill(); } else { g.strokeStyle = COLORS.quiet; g.lineWidth = 1.5; g.stroke(); }
   write(text, x, y, size, filled ? COLORS.ground : COLORS.text, 600, w - size * 1.4);
@@ -479,7 +500,7 @@ function draw() {
   const R = Math.min(width * 0.36, height * 0.27);
   g.fillStyle = COLORS.ground; g.fillRect(0, 0, width, height);
   const force = phase === 'over' && !calm.matches ? Math.max(0, 1 - overTime / SHAKE_SECONDS) ** 2 * R * 0.07 : 0;
-  const cx = width / 2 + Math.sin(overTime * 95) * force, cy = height * 0.47 + Math.cos(overTime * 80) * force;
+  const cx = width / 2 + Math.sin(overTime * 95) * force, cy = height * MIDDLE + Math.cos(overTime * 80) * force;
   const point = (travel, radius) => {
     const a = travel * 2 * Math.PI;
     return [cx + Math.sin(a) * radius, cy - Math.cos(a) * radius];
@@ -504,6 +525,12 @@ function draw() {
   const heat = game.ramp, ring = COLORS.ring.map((v, i) => Math.round(v + (COLORS.hotRing[i] - v) * heat));
   for (const [thick, alpha] of [[0.16, 0.07], [0.08, 0.13], [0.03, 1]]) {
     g.strokeStyle = `rgba(${ring}, ${alpha})`; g.lineWidth = R * thick; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+  }
+  // A wave in the new color runs outward when the palette changes.
+  if (waveTime < WAVE_SECONDS) {
+    const share = waveTime / WAVE_SECONDS;
+    g.globalAlpha = 0.7 * (1 - share); g.strokeStyle = COLORS.dot; g.lineWidth = R * 0.03;
+    g.beginPath(); g.arc(cx, cy, R * (1 + 0.45 * share), 0, 7); g.stroke(); g.globalAlpha = 1;
   }
   for (const s of game.sparks) {
     const [x, y] = point(s.travel, R + (s.inside ? -1 : 1) * R * LANE), size = R * 0.075 * grown(s.id);
@@ -538,21 +565,26 @@ function draw() {
   } else {
     write(String(game.score), cx, phase === 'over' ? cy - R * 0.1 : cy, R * 0.5 * pop, COLORS.text, 700);
   }
-  const middle = width / 2, top = height * 0.47 - R * 1.62, low = height * 0.47 + R * 1.55, beaten = phase === 'over' && newBest;
+  const middle = width / 2, top = height * MIDDLE - R * 1.6, low = height * MIDDLE + R * 1.5, beaten = phase === 'over' && newBest;
   if (best > 0) write(beaten ? say('newBest') : say('best', best), middle, top, small, beaten ? COLORS.dot : COLORS.quiet);
   if (phase === 'over') {
     const own = game.killer.cause === 'flip';
     const ago = (game.elapsed - game.killer.madeAt).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    write(say('retry'), cx, cy + R * 0.28, small, COLORS.quiet, 600, R * 1.35);
+    if (!offered) write(say('retry'), cx, cy + R * 0.28, small, COLORS.quiet, 600, R * 1.35);
     write(say(own ? 'ownSpike' : 'missedSpark'), middle, low, small * 1.15, COLORS.text);
     write(say(own ? 'tappedAgo' : 'missedAgo', ago), middle, low + small * 1.7, small, COLORS.quiet);
   } else if (phase === 'paused') write(say(notice === 'resume' ? 'resume' : 'paused'), middle, low, small, COLORS.text);
   else if (phase === 'playing' && !hasFlipped) write(say('hint'), middle, low, small, COLORS.text);
   else if (phase === 'ready' && notice === 'adsRemoved') write(say('adsRemoved'), middle, low, small, COLORS.text);
 
-  const buttonY = height * 0.47 + R * 2.2;
-  if (phase === 'over' && offered) pill('watchVideo', buttonY, small * 1.05, true, watchVideo);
-  if (phase === 'ready' && !adsRemoved) pill('removeAds', buttonY, small, false, removeAds);
+  const buttonY = height * MIDDLE + R * 2.12;
+  if (phase === 'over' && offered) {
+    const room = width - 32, gap = 12, size = small * 1.05;
+    const skip = pillWidth('skip', size, room), watch = pillWidth('watchVideo', size, room - gap - skip), left = middle - (skip + gap + watch) / 2;
+    pill('skip', left + skip / 2, buttonY, size, skip, false, retry);
+    pill('watchVideo', left + skip + gap + watch / 2, buttonY, size, watch, true, watchVideo);
+  }
+  if (phase === 'ready' && !adsRemoved) pill('removeAds', middle, buttonY, small, pillWidth('removeAds', small, width - 32), false, removeAds);
   if (phase === 'pretend') {
     g.fillStyle = 'rgba(5, 8, 18, 0.94)'; g.fillRect(0, 0, width, height);
     write(pretend.name, middle, height * 0.42, R * 0.2, COLORS.text, 700);

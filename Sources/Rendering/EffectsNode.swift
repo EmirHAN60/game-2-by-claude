@@ -18,7 +18,6 @@ final class EffectsNode: SKNode {
         self.trailSeconds = trailSeconds
         trailNodes = (0..<14).map { _ in
             let node = SKSpriteNode(texture: LightTextures.disc)
-            node.color = Theme.dot
             node.colorBlendFactor = 1
             node.isHidden = true
             return node
@@ -36,7 +35,12 @@ final class EffectsNode: SKNode {
 
     func layout(radius: CGFloat) {
         self.radius = radius
+        recolor()
         reset()
+    }
+
+    func recolor() {
+        trailNodes.forEach { $0.color = Theme.dot }
     }
 
     func reset() {

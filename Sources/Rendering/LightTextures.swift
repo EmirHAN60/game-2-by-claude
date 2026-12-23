@@ -4,9 +4,7 @@ import UIKit
 /// Soft lights and discs, drawn once and reused, so glow costs almost nothing per frame.
 @MainActor
 enum LightTextures {
-    static let dot = glow(Theme.dot)
-    static let spark = glow(Theme.spark)
-    static let spike = glow(Theme.spike)
+    private static var glows: [SKColor: SKTexture] = [:]
 
     static let disc: SKTexture = {
         let size = CGSize(width: 32, height: 32)
@@ -17,7 +15,8 @@ enum LightTextures {
         return SKTexture(image: image)
     }()
 
-    private static func glow(_ color: SKColor) -> SKTexture {
+    static func glow(_ color: SKColor) -> SKTexture {
+        if let ready = glows[color] { return ready }
         let side: CGFloat = 128
         let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
             let colors = [0.67, 0.33, 0.1, 0].map { color.withAlphaComponent($0).cgColor } as CFArray
@@ -28,11 +27,13 @@ enum LightTextures {
                 gradient, startCenter: middle, startRadius: 0, endCenter: middle, endRadius: side / 2, options: []
             )
         }
-        return SKTexture(image: image)
+        let texture = SKTexture(image: image)
+        glows[color] = texture
+        return texture
     }
 
-    static func light(_ texture: SKTexture, radius: CGFloat, alpha: CGFloat) -> SKSpriteNode {
-        let node = SKSpriteNode(texture: texture, size: CGSize(width: radius * 2, height: radius * 2))
+    static func light(_ color: SKColor, radius: CGFloat, alpha: CGFloat) -> SKSpriteNode {
+        let node = SKSpriteNode(texture: glow(color), size: CGSize(width: radius * 2, height: radius * 2))
         node.blendMode = .add
         node.alpha = alpha
         return node

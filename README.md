@@ -46,6 +46,10 @@ The browser version is `Web/index.html`. Open it in any browser and click, tap o
 
 English, Turkish, German, Spanish, French, Brazilian Portuguese and Japanese. The game follows the device's language and falls back to English. A native speaker has not checked the translations. The browser version holds the same texts in `TEXTS`.
 
+## Colors
+
+Every 10 points the dot, spikes and ring move on to the next of 5 color sets. The sets are in `Sources/Config/Palette.swift`, and the browser version has the same ones in `PALETTES`.
+
 ## Two rules that keep it fair
 
 - A spike never forms close to one on the other side, so the ring is never walled off. A quick double tap therefore leaves one spike, not two.
@@ -54,7 +58,7 @@ English, Turkish, German, Spanish, French, Brazilian Portuguese and Japanese. Th
 ## Ads and Remove Ads
 
 - After a crash with 5 points or more, the player can watch a video and continue, once per run. The offer appears only when a video has loaded.
-- Turning the video down can bring an ad between runs. That needs 5 finished runs and 3 minutes since the last ad or since the game opened. These numbers are in `GameConfig.swift`.
+- Next to the offer is a **Skip** button. Skipping shows a short ad when one is loaded, but never two ads within a minute. That minute is `secondsBetweenAds` in `GameConfig.swift`. Google decides how long each ad runs and when it can be closed.
 - **Remove ads** is a one-time purchase. It removes the ads between runs. The videos stay, because the player chooses them.
 - The gear has Remove ads, Restore purchases and, where the law requires it, Privacy choices.
 - Without a connection there are no offers and no ads, and the game works as usual.

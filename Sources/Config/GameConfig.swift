@@ -53,13 +53,15 @@ struct GameConfig {
 
     /// Below this score a run is not worth continuing, so no video is offered.
     var continueMinimumScore = 5
-    /// Finished runs before each ad between runs.
-    var runsBetweenAds = 5
-    /// Seconds since the last ad of any kind, or since the game opened.
-    var secondsBetweenAds = 180.0
+    /// Skipping the video shows a short ad, but never two ads of any kind within this many seconds.
+    var secondsBetweenAds = 60.0
 
     // MARK: Feel
 
+    /// The colors change every time the score grows by this much.
+    var pointsPerPalette = 10
+    /// Length of the wave that runs outward when they do.
+    var waveSeconds = 0.5
     /// Taps are ignored for this long after a crash, so a late tap does not skip the result.
     var retryDelay = 0.35
     /// Time the dot takes to cross the ring on screen. The rules switch sides at once.

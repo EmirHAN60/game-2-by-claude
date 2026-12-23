@@ -25,7 +25,6 @@ final class PlayfieldNode: SKNode {
             addChild(node)
         }
         ring.fillColor = .clear
-        dot.fillColor = Theme.dot
         dot.lineWidth = 0
         dot.zPosition = 4
         killerMarker.strokeColor = Theme.spark
@@ -54,14 +53,40 @@ final class PlayfieldNode: SKNode {
             node.path = outline
             node.lineWidth = radius * width
         }
+        dot.fillColor = Theme.dot
         dot.path = circle(radius * Theme.dotRadius)
         dotGlow.removeFromParent()
-        dotGlow = LightTextures.light(LightTextures.dot, radius: radius * Theme.dotGlowRadius, alpha: 0.8)
+        dotGlow = LightTextures.light(Theme.dot, radius: radius * Theme.dotGlowRadius, alpha: 0.8)
         dotGlow.zPosition = 2
         addChild(dotGlow)
         killerMarker.path = circle(radius * Theme.markerRadius)
         effects.layout(radius: radius)
         reset()
+    }
+
+    /// Gives everything on the ring the colors of the current palette.
+    func recolor() {
+        dot.fillColor = Theme.dot
+        dotGlow.texture = LightTextures.glow(Theme.dot)
+        effects.recolor()
+        for node in spikeNodes.values {
+            (node.childNode(withName: Self.shapeName) as? SKShapeNode)?.fillColor = Theme.spike
+            (node.childNode(withName: Self.glowName) as? SKSpriteNode)?.texture = LightTextures.glow(Theme.spike)
+        }
+    }
+
+    /// A ring of light that runs outward when the colors change.
+    func sendWave(seconds: Double) {
+        let wave = SKShapeNode(path: circle(radius))
+        wave.fillColor = .clear
+        wave.strokeColor = Theme.dot
+        wave.lineWidth = radius * Theme.ringWidth
+        wave.alpha = 0.7
+        wave.run(.sequence([
+            .group([.scale(to: 1.45, duration: seconds), .fadeOut(withDuration: seconds)]),
+            .removeFromParent()
+        ]))
+        addChild(wave)
     }
 
     /// Forgets the last run's sparks, spikes and effects.
@@ -122,6 +147,7 @@ final class PlayfieldNode: SKNode {
     // MARK: Shapes
 
     private static let shapeName = "shape"
+    private static let glowName = "glow"
 
     private func makeSpark(_ spark: Spark) -> SKNode {
         let size = radius * Theme.sparkRadius
@@ -134,7 +160,7 @@ final class PlayfieldNode: SKNode {
         let side: CGFloat = spark.isInside ? -1 : 1
         let node = SKNode()
         node.position = Theme.point(spark.travel, distance: radius * (1 + side * Theme.laneOffset))
-        node.addChild(LightTextures.light(LightTextures.spark, radius: radius * Theme.sparkGlowRadius, alpha: 0.45))
+        node.addChild(LightTextures.light(Theme.spark, radius: radius * Theme.sparkGlowRadius, alpha: 0.45))
         node.addChild(shape)
         return node
     }
@@ -151,7 +177,8 @@ final class PlayfieldNode: SKNode {
         shape.yScale = 0
         shape.run(.scaleY(to: 1, duration: growSeconds))
 
-        let glow = LightTextures.light(LightTextures.spike, radius: radius * Theme.spikeGlowRadius, alpha: 0.55)
+        let glow = LightTextures.light(Theme.spike, radius: radius * Theme.spikeGlowRadius, alpha: 0.55)
+        glow.name = Self.glowName
         glow.position = CGPoint(x: 0, y: radius * 0.085)
 
         let node = SKNode()

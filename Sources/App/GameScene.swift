@@ -25,6 +25,7 @@ final class GameScene: SKScene {
     private let saved: SavedValues
     private let monetization: Monetization
     private let offerButton = PillButton()
+    private let skipButton = PillButton()
     private let menuButton = SKSpriteNode()
 
     private var simulation: RingSimulation
@@ -64,6 +65,7 @@ final class GameScene: SKScene {
         addChild(field)
         addChild(hud)
         addChild(offerButton)
+        addChild(skipButton)
         addChild(menuButton)
         prepareMenuButton()
         layoutNodes()
@@ -102,10 +104,9 @@ final class GameScene: SKScene {
     private func layoutNodes() {
         let radius = min(size.width * 0.36, size.height * 0.27)
         guard radius > 0 else { return }
-        let middle = CGPoint(x: size.width / 2, y: size.height * 0.53)
+        let middle = CGPoint(x: size.width / 2, y: size.height * 0.58)
         field.stopShaking(at: middle)
         hud.position = middle
-        offerButton.position = CGPoint(x: middle.x, y: middle.y - radius * 2.2)
         placeMenuButton()
         field.layout(radius: radius)
         hud.layout(radius: radius, maxWidth: size.width - 32)
@@ -127,7 +128,8 @@ final class GameScene: SKScene {
         case .ready:
             start()
         case .over:
-            if overTime >= config.retryDelay { retry() }
+            // Next to an offer, only its two buttons work, so nobody skips by accident.
+            if overTime >= config.retryDelay && !isVideoOffered { retry() }
         case .waiting:
             return
         }
@@ -140,6 +142,11 @@ final class GameScene: SKScene {
         let menu = GameMenu(monetization: monetization, presenter: presenter)
         if !menuButton.isHidden, menuButton.frame.insetBy(dx: -14, dy: -14).contains(place) {
             menu.show()
+            return true
+        }
+        if skipButton.isHit(at: place) {
+            retry()
+            refresh()
             return true
         }
         guard offerButton.isHit(at: place) else { return false }
@@ -158,6 +165,7 @@ final class GameScene: SKScene {
 
     private func start(seed: UInt32 = .random(in: .min ... .max)) {
         simulation = RingSimulation(config: config, seed: seed)
+        updateColors()
         field.reset()
         lane = 1
         leftover = 0
@@ -169,9 +177,15 @@ final class GameScene: SKScene {
         haptics.prepare()
     }
 
+    /// Picks the colors that belong to the score.
+    private func updateColors() {
+        Theme.palette = Palette.all[simulation.score / config.pointsPerPalette % Palette.all.count]
+        field.recolor()
+    }
+
     // MARK: Between runs
 
-    /// Turning down the video can bring an ad, but only when one is due and loaded.
+    /// Skipping the video brings a short ad, when one is loaded and the last one was long enough ago.
     private func retry() {
         guard let presenter = view?.window?.rootViewController else { return start() }
         if monetization.consent.hasQuestion {
@@ -187,6 +201,7 @@ final class GameScene: SKScene {
 
     private func showReady() {
         simulation = RingSimulation(config: config, seed: UInt32.random(in: .min ... .max))
+        updateColors()
         field.reset()
         lane = 1
         phase = .ready
@@ -241,11 +256,20 @@ final class GameScene: SKScene {
     private func showButtons() {
         menuButton.isHidden = phase != .ready && phase != .over
         let textSize = max(14, min(size.width * 0.36, size.height * 0.27) * 0.13)
+        let room = size.width - 32
+        let row = CGPoint(x: hud.position.x, y: hud.position.y - min(size.width * 0.36, size.height * 0.27) * 2.12)
+        offerButton.position = row
+        skipButton.isHidden = true
         if isVideoOffered {
             wasOffered = true
-            offerButton.show(L10n.watchVideo, textSize: textSize, maxWidth: size.width - 32, isFilled: true)
+            let gap: CGFloat = 12
+            skipButton.show(L10n.skip, textSize: textSize, maxWidth: room, isFilled: false)
+            offerButton.show(L10n.watchVideo, textSize: textSize, maxWidth: room - gap - skipButton.size.width, isFilled: true)
+            let left = row.x - (skipButton.size.width + gap + offerButton.size.width) / 2
+            skipButton.position = CGPoint(x: left + skipButton.size.width / 2, y: row.y)
+            offerButton.position.x = left + skipButton.size.width + gap + offerButton.size.width / 2
         } else if phase == .ready, let price = monetization.store.price {
-            offerButton.show(L10n.removeAds(price: price), textSize: textSize, maxWidth: size.width - 32, isFilled: false)
+            offerButton.show(L10n.removeAds(price: price), textSize: textSize, maxWidth: room, isFilled: false)
         } else {
             offerButton.isHidden = true
         }
@@ -259,7 +283,7 @@ final class GameScene: SKScene {
         if phase == .over {
             overTime += seconds
             // A video can finish loading while the result is on screen.
-            showButtons()
+            refresh()
             #if DEBUG
             finishReplay()
             #endif
@@ -303,6 +327,11 @@ final class GameScene: SKScene {
                 streak += 1
                 if !UIAccessibility.isReduceMotionEnabled { hud.popScore() }
                 field.effects.burst(at: event, count: 8, color: Theme.spark, speed: 0.9, seconds: 0.35)
+                if simulation.score % config.pointsPerPalette == 0 {
+                    updateColors()
+                    field.sendWave(seconds: config.waveSeconds)
+                    sound.play(.start)
+                }
             case .missedSpark:
                 streak = 0
                 sound.play(.missedSpark)
@@ -322,7 +351,6 @@ final class GameScene: SKScene {
         isNewBest = simulation.score > best
         best = max(best, simulation.score)
         saved.best = best
-        if !hasContinued { monetization.runFinished() }
         if isNewBest { sound.play(.newBest) }
         refresh()
         if let killer = simulation.killer { field.highlight(killer) }
@@ -348,7 +376,8 @@ final class GameScene: SKScene {
                 best: best,
                 isNewBest: isNewBest,
                 killer: killer,
-                secondsAgo: simulation.elapsed - killer.madeAt
+                secondsAgo: simulation.elapsed - killer.madeAt,
+                canRetry: !isVideoOffered
             )
         }
     }
@@ -368,6 +397,7 @@ final class GameScene: SKScene {
             advance(by: config.stepSeconds)
         }
         isSkippingAhead = false
+        updateColors()
         refresh()
         // Freeze shortly after, so a screenshot catches the effects in motion.
         run(.sequence([.wait(forDuration: 0.2), .run { [weak self] in

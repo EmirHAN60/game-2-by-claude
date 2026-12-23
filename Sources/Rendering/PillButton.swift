@@ -4,7 +4,7 @@ import SpriteKit
 final class PillButton: SKNode {
     private let background = SKShapeNode()
     private let label = SKLabelNode()
-    private var size = CGSize.zero
+    private(set) var size = CGSize.zero
     private var shown = ""
 
     override init() {
@@ -24,7 +24,7 @@ final class PillButton: SKNode {
 
     func show(_ text: String, textSize: CGFloat, maxWidth: CGFloat, isFilled: Bool) {
         isHidden = false
-        let content = "\(text)|\(textSize)|\(maxWidth)|\(isFilled)"
+        let content = "\(text)|\(textSize)|\(maxWidth)|\(isFilled)|\(Theme.dot)"
         guard content != shown else { return }
         shown = content
 

@@ -16,7 +16,7 @@ final class Monetization {
         interstitials = InterstitialAds(unitID: identifiers.interstitialUnitID)
         video = RewardedVideo(unitID: identifiers.rewardedUnitID)
         hasAds = !identifiers.interstitialUnitID.isEmpty || !identifiers.rewardedUnitID.isEmpty
-        pacing = AdPacing(config: game, now: Self.now)
+        pacing = AdPacing(config: game)
     }
 
     func start() {
@@ -26,10 +26,6 @@ final class Monetization {
             interstitials.start()
             video.start()
         }
-    }
-
-    func runFinished() {
-        pacing.runFinished()
     }
 
     // MARK: Video to continue

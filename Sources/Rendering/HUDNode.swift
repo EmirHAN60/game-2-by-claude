@@ -31,9 +31,9 @@ final class HUDNode: SKNode {
         self.radius = radius
         self.maxWidth = maxWidth
         shown.removeAll()
-        top.position = CGPoint(x: 0, y: radius * 1.62)
-        message.position = CGPoint(x: 0, y: -radius * 1.55)
-        detail.position = CGPoint(x: 0, y: -radius * 1.55 - smallSize * 1.7)
+        top.position = CGPoint(x: 0, y: radius * 1.6)
+        message.position = CGPoint(x: 0, y: -radius * 1.5)
+        detail.position = CGPoint(x: 0, y: -radius * 1.5 - smallSize * 1.7)
     }
 
     func showReady(best: Int) {
@@ -55,11 +55,11 @@ final class HUDNode: SKNode {
         set(detail, "", size: smallSize, color: Theme.quietText)
     }
 
-    func showOver(score: Int, best: Int, isNewBest: Bool, killer: Spike, secondsAgo: Double) {
+    func showOver(score: Int, best: Int, isNewBest: Bool, killer: Spike, secondsAgo: Double, canRetry: Bool) {
         center.position = CGPoint(x: 0, y: radius * 0.1)
         underCenter.position = CGPoint(x: 0, y: -radius * 0.28)
         showScore(score)
-        set(underCenter, L10n.retry, size: smallSize, color: Theme.quietText)
+        set(underCenter, canRetry ? L10n.retry : "", size: smallSize, color: Theme.quietText)
         if isNewBest {
             set(top, L10n.newBest, size: smallSize, color: Theme.dot)
         } else {

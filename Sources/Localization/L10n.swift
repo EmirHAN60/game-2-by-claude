@@ -13,6 +13,7 @@ enum L10n {
 
     static var resume: String { String(localized: "resume", defaultValue: "Tap to continue") }
     static var watchVideo: String { String(localized: "watchVideo", defaultValue: "Watch a video to continue") }
+    static var skip: String { String(localized: "skip", defaultValue: "Skip") }
     static var removeAds: String { String(localized: "removeAds", defaultValue: "Remove ads") }
     static var removeAdsNote: String { String(localized: "removeAdsNote", defaultValue: "Removes the ads between runs. Videos you choose to watch stay.") }
     static var restore: String { String(localized: "restore", defaultValue: "Restore purchases") }

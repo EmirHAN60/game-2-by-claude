@@ -3,14 +3,14 @@ import SpriteKit
 /// Colors and proportions. Lengths are shares of the ring's radius.
 enum Theme {
     static let ground = color(0x0B1020)
-    /// The ring's color at the start of a run and at full difficulty.
-    static let ring = color(0x5B6A9A)
-    static let hotRing = color(0xA85CD6)
-    static let dot = color(0x35E6FF)
     static let spark = color(0xFFFFFF)
-    static let spike = color(0xFF3D9A)
     static let text = color(0xE8ECFF)
     static let quietText = color(0x9AA7D4)
+
+    /// The set of colors in use. The scene changes it as the score grows.
+    static var palette = Palette.all[0]
+    static var dot: SKColor { palette.dot }
+    static var spike: SKColor { palette.spike }
 
     static let ringWidth: CGFloat = 0.03
     static let laneOffset: CGFloat = 0.13
@@ -41,8 +41,8 @@ enum Theme {
     static func ring(heat: Double) -> SKColor {
         var cool = (red: CGFloat(0), green: CGFloat(0), blue: CGFloat(0), alpha: CGFloat(0))
         var hot = cool
-        ring.getRed(&cool.red, green: &cool.green, blue: &cool.blue, alpha: &cool.alpha)
-        hotRing.getRed(&hot.red, green: &hot.green, blue: &hot.blue, alpha: &hot.alpha)
+        palette.ring.getRed(&cool.red, green: &cool.green, blue: &cool.blue, alpha: &cool.alpha)
+        palette.hotRing.getRed(&hot.red, green: &hot.green, blue: &hot.blue, alpha: &hot.alpha)
         let share = CGFloat(heat)
         return SKColor(
             red: cool.red + (hot.red - cool.red) * share,
@@ -52,7 +52,7 @@ enum Theme {
         )
     }
 
-    private static func color(_ hex: UInt32) -> SKColor {
+    static func color(_ hex: UInt32) -> SKColor {
         SKColor(
             red: CGFloat((hex >> 16) & 0xFF) / 255,
             green: CGFloat((hex >> 8) & 0xFF) / 255,

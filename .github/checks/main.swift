@@ -51,12 +51,11 @@ for effect in SoundEffect.all {
 }
 print("\(SoundEffect.all.count - badSounds) of \(SoundEffect.all.count) sounds are in range")
 
-// Ads need both enough runs and enough time.
-var pacing = AdPacing(config: .standard, now: 1_000)
-var pacingIsRight = !pacing.isAdDue(at: 9_000)
-for _ in 0..<GameConfig.standard.runsBetweenAds { pacing.runFinished() }
-pacingIsRight = pacingIsRight && !pacing.isAdDue(at: 1_179) && pacing.isAdDue(at: 1_180)
-pacing.adShown(at: 1_180)
-pacingIsRight = pacingIsRight && !pacing.isAdDue(at: 1_400)
+// The first skip may show an ad. After that, ads keep their distance.
+var pacing = AdPacing(config: .standard)
+let gap = GameConfig.standard.secondsBetweenAds
+var pacingIsRight = pacing.isAdDue(at: 0)
+pacing.adShown(at: 100)
+pacingIsRight = pacingIsRight && !pacing.isAdDue(at: 99 + gap) && pacing.isAdDue(at: 100 + gap)
 print("Ad pacing is \(pacingIsRight ? "right" : "wrong")")
 exit(failures == 0 && checked > 0 && badSounds == 0 && pacingIsRight ? 0 : 1)

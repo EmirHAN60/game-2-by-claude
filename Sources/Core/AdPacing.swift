@@ -1,29 +1,19 @@
 import Foundation
 
-/// Decides when an interstitial is allowed, so ads never feel constant. Times are in seconds.
+/// Keeps ads apart, so skipping quickly several times does not show one ad after another. Times are in seconds.
 struct AdPacing {
-    private let runsBetweenAds: Int
     private let secondsBetweenAds: Double
-    private var runs = 0
-    private var lastAd: Double
+    private var lastAd = -Double.infinity
 
-    /// Opening the game counts like an ad, so the first minutes are always free of them.
-    init(config: GameConfig, now: Double) {
-        runsBetweenAds = config.runsBetweenAds
+    init(config: GameConfig) {
         secondsBetweenAds = config.secondsBetweenAds
-        lastAd = now
-    }
-
-    mutating func runFinished() {
-        runs += 1
     }
 
     mutating func adShown(at now: Double) {
-        runs = 0
         lastAd = now
     }
 
     func isAdDue(at now: Double) -> Bool {
-        runs >= runsBetweenAds && now - lastAd >= secondsBetweenAds
+        now - lastAd >= secondsBetweenAds
     }
 }
