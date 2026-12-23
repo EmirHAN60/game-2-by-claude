@@ -59,10 +59,10 @@ Every 10 points the dot, spikes and ring move on to the next of 5 color sets. Th
 
 - After a crash with 5 points or more, the player can watch a video and continue, once per run. The offer appears only when a video has loaded.
 - Next to the offer is a **Skip** button. Skipping shows a short ad when one is loaded, but never two ads within a minute. That minute is `secondsBetweenAds` in `GameConfig.swift`. Google decides how long each ad runs and when it can be closed.
-- **Remove ads** is a one-time purchase. It removes the ads between runs. The videos stay, because the player chooses them.
+- **Remove ads** is a one-time purchase. It removes the ad after Skip. The videos stay, because the player chooses them.
 - The gear has Remove ads, Restore purchases and, where the law requires it, Privacy choices.
 - Without a connection there are no offers and no ads, and the game works as usual.
-- The browser version shows pretend ads and a pretend purchase.
+- The browser version shows pretend ads and a pretend purchase, with a button that brings the ads back.
 
 ## Go live
 
@@ -101,6 +101,17 @@ The app must always contain a valid `GADApplicationIdentifier`, or the ads SDK s
 - Fill in **App Privacy** in App Store Connect. AdMob collects data, so follow [Google's list](https://developers.google.com/admob/ios/privacy/data-disclosure).
 - Add a privacy policy link. Apple requires one.
 - Submit the in-app purchase together with the first version.
+
+## What was checked
+
+On 23 December 2026, on GitHub's Mac with Xcode 26.3:
+
+- The simulator build and the unsigned release build for iPhone succeeded.
+- All 25 recorded runs ended exactly as in the browser version.
+- The tests bought, refunded and restored Remove Ads in Xcode's fake store.
+- Google's test video and short test ad opened in the simulator. A test command opened them, not a finger on the buttons.
+
+Not checked: anything on a real iPhone, including touch, haptics, sound by ear and ads. Real ad IDs, a real purchase, an App Store upload and the difficulty for real players are also untested.
 
 ## Playtest checklist
 
