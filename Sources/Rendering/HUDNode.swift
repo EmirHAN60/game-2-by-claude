@@ -109,6 +109,9 @@ final class HUDNode: SKNode {
             string: text,
             attributes: [.font: Theme.font(size: size, weight: weight), .foregroundColor: color]
         )
-        if label !== center, label.frame.width > maxWidth { label.setScale(maxWidth / label.frame.width) }
+        guard label !== center else { return }
+        // Text inside the ring must stay clear of the spikes on the inside.
+        let limit = label === underCenter ? radius * 1.35 : maxWidth
+        if label.frame.width > limit { label.setScale(limit / label.frame.width) }
     }
 }

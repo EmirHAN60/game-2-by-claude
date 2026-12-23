@@ -73,12 +73,12 @@ jobs:
           }
           shot 1-ready 12
           shot 2-playing 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 5000
-          shot 3-crash 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 9000
+          shot 3-crash 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 7773
           # Plays a whole run at normal speed with sound. The recorded result is 7 points.
           shot 4-live-run 30 -replaySeed 5 -replayTaps "$(taps 5)"
-          shot 5-turkish 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 9000 -AppleLanguages "(tr)" -AppleLocale tr_TR
+          shot 5-turkish 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 7773 -AppleLanguages "(tr)" -AppleLocale tr_TR
           shot 6-korean-falls-back-to-english 10 -AppleLanguages "(ko)" -AppleLocale ko_KR
-          xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'subsystem == "Aftermark"' | tail -20
+          xcrun simctl spawn "$device" log show --last 10m --info --style compact --predicate 'subsystem == "Aftermark"' | tail -20
 
       # Lets tools that can read logs, but not download artifacts, see the pictures.
       - name: Print small screenshots to the log

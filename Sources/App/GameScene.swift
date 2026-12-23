@@ -32,6 +32,7 @@ final class GameScene: SKScene {
     #if DEBUG
     private var replay: DebugReplay?
     private var replayStep = 0
+    private var isSkippingAhead = false
     #endif
 
     init(config: GameConfig, size: CGSize) {
@@ -147,7 +148,11 @@ final class GameScene: SKScene {
     }
 
     private func handleEvents() {
-        for event in simulation.takeEvents() {
+        let events = simulation.takeEvents()
+        #if DEBUG
+        if isSkippingAhead { return }
+        #endif
+        for event in events {
             switch event.kind {
             case .flip:
                 sound.play(event.isInside ? .flipIn : .flipOut)
@@ -214,10 +219,15 @@ final class GameScene: SKScene {
         hasFlipped = true
         start(seed: replay.seed)
         guard let stopStep = replay.stopStep else { return }
-        while replayStep < stopStep && phase == .playing { advance(by: config.stepSeconds) }
+        while replayStep < stopStep && phase == .playing {
+            // Only the last moments show and play their effects.
+            isSkippingAhead = replayStep < stopStep - 10
+            advance(by: config.stepSeconds)
+        }
+        isSkippingAhead = false
         refresh()
         // Freeze shortly after, so a screenshot catches the effects in motion.
-        run(.sequence([.wait(forDuration: 0.1), .run { [weak self] in
+        run(.sequence([.wait(forDuration: 0.2), .run { [weak self] in
             self?.phase = self?.phase == .playing ? .paused : .over
             self?.isPaused = true
         }]))

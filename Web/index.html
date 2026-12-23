@@ -385,10 +385,10 @@ function resize() {
   canvas.style.width = width + 'px';
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
-function write(text, x, y, size, color, weight = 600) {
+function write(text, x, y, size, color, weight = 600, limit = width - 32) {
   g.font = `${weight} ${size}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, x, y, width - 32);
+  g.fillText(text, x, y, limit);
 }
 function draw() {
   const R = Math.min(width * 0.36, height * 0.27);
@@ -449,7 +449,7 @@ function draw() {
   const small = Math.max(14, R * 0.125), pop = calm.matches ? 1 : 1 + 0.18 * Math.max(0, 1 - popTime / 0.16);
   if (phase === 'ready') {
     write('Aftermark', cx, cy - R * 0.08, R * 0.24, COLORS.text, 700);
-    write(say('start'), cx, cy + R * 0.18, small, COLORS.quiet);
+    write(say('start'), cx, cy + R * 0.18, small, COLORS.quiet, 600, R * 1.35);
   } else {
     write(String(game.score), cx, phase === 'over' ? cy - R * 0.1 : cy, R * 0.5 * pop, COLORS.text, 700);
   }
@@ -458,7 +458,7 @@ function draw() {
   if (phase === 'over') {
     const own = game.killer.cause === 'flip';
     const ago = (game.elapsed - game.killer.madeAt).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    write(say('retry'), cx, cy + R * 0.28, small, COLORS.quiet);
+    write(say('retry'), cx, cy + R * 0.28, small, COLORS.quiet, 600, R * 1.35);
     write(say(own ? 'ownSpike' : 'missedSpark'), middle, low, small * 1.15, COLORS.text);
     write(say(own ? 'tappedAgo' : 'missedAgo', ago), middle, low + small * 1.7, small, COLORS.quiet);
   } else if (phase === 'paused') write(say('paused'), middle, low, small, COLORS.text);
