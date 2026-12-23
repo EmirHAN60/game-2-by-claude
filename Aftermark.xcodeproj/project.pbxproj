@@ -9,52 +9,92 @@
 /* Begin PBXBuildFile section */
 		E013FF5CDBE015265E1BE9BC /* AftermarkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCED2AA9C5FBB3A21113B69 /* AftermarkApp.swift */; };
 		4E83D1CF5202BC6DE01E7CF1 /* DebugReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F958E474D69618B1BF33BCC /* DebugReplay.swift */; };
+		AACDE854A763653791B782A5 /* GameMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B8A807525D0935D41C63D6B /* GameMenu.swift */; };
 		66F51A6AAA8AEBB7451228F7 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5F9A071BF8F52FD291503E /* GameScene.swift */; };
 		C5FC2389BAD7487B223159A3 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B3B9CA9C5414DF18BDBBE9A /* GameView.swift */; };
 		87FC264384CFDF94CABD6B50 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7804F7A63C4FD9C2B0C7ECC9 /* Haptics.swift */; };
 		1C8D27CFE963FB332C67C2EB /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9CB7A4158B302DD41DC5F0 /* SoundPlayer.swift */; };
 		EB66B2CF7715812066076448 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0855E96129EFDDF06967C857 /* SoundSynth.swift */; };
 		4FF7B0DD3A991B8FECD772AD /* GameConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581B8BAD68F1655591091343 /* GameConfig.swift */; };
+		CADE1BC93DCE076910017529 /* MonetizationConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */; };
 		A72AAFA4AF1576A44FFA1C9F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9627E4089566C69D19BDF2F /* Theme.swift */; };
+		1D0EEE2874156E56E0D1ACA3 /* AdPacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D5FFE35A2C4D5D485E3F0F /* AdPacing.swift */; };
 		393328EBD928619859DC0E2F /* RingSimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3C319958EA0F8633C201354 /* RingSimulation.swift */; };
 		DEB3D9B5ECB1E177966FA2F1 /* RingTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E204CEE578518A31E2EB95 /* RingTypes.swift */; };
 		950803FE845A232D939CAE75 /* RoutePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11663B2CE058D4CF59502C41 /* RoutePlanner.swift */; };
+		4E99AE39E909DA901EE3F3B7 /* SavedValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1F1B689C414414DBF4E484 /* SavedValues.swift */; };
 		EBF0D22A7518F0304261A089 /* SeededRandom.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5E6CB2C36F156C8CE557F69 /* SeededRandom.swift */; };
 		CAB7EC5ED8EA7261BA48ACCB /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAB1311C60574E1B9A4CADA /* L10n.swift */; };
 		A2B675AAF8228DC0A2AA6BE2 /* EffectsNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB69379CC2372E24D6F9D5A /* EffectsNode.swift */; };
 		CBA68704E5D8C9275DEFCED1 /* HUDNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D15622ECC34DAB5E9D14BFD /* HUDNode.swift */; };
 		7AC8852D8D715C0F0924F211 /* LightTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 206315C04F08D67D8D3D67BA /* LightTextures.swift */; };
+		B8C28527AAF4CFF9A0F1F8AA /* PillButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC485ADD7D8DFE858A1B1CE /* PillButton.swift */; };
 		ACD18486FEBEFF89A2A3B603 /* PlayfieldNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 844122030050F4CFE02E168D /* PlayfieldNode.swift */; };
+		FE34E9F62B4CB551CF808967 /* AdConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2CD8608B916121CCE3EEE5 /* AdConsent.swift */; };
+		BC0F4B199D5E411AD329BFFA /* AdSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F764328211466B36CF5BF907 /* AdSlot.swift */; };
+		0FBB51670839B6407EF510BF /* InterstitialAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 634A9E40B649EB09EE8474DB /* InterstitialAds.swift */; };
+		06CCD1777B2C0F0B7C71478D /* Monetization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99BB8B0E859FB69DDC7641FF /* Monetization.swift */; };
+		9205709E9F6425F240791987 /* RemoveAdsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE90104B5E438AF28CC5E0B /* RemoveAdsStore.swift */; };
+		0304069E4D95F1DC28816CFC /* RewardedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125A37C8556A3DD77A6CC44E /* RewardedVideo.swift */; };
 		DB643E69C6D8391CA0350DB1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 71FBA354108E4B27CE413513 /* Localizable.xcstrings */; };
+		D8475FCCE51D96C2CDAFE2CC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D2CE42801CD09C82730ECEA8 /* Assets.xcassets */; };
+		6220EDCC175BF2A59D57FB4A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A7E9E9FAA54A70A0E4220305 /* PrivacyInfo.xcprivacy */; };
+		07E329D77F9D48CD827E8E17 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 18DF3901050AEF9132EF9178 /* GoogleMobileAds */; };
+		6612856283F779CAFDFE07D8 /* RemoveAdsStoreTests.swift in TestSources */ = {isa = PBXBuildFile; fileRef = E3A0D6B4EB6704BBF5E830D2 /* RemoveAdsStoreTests.swift */; };
+		FF7BB7E75036FFAC0C7CE08E /* Aftermark.storekit in TestResources */ = {isa = PBXBuildFile; fileRef = 18E8E181DCA39048C20E6546 /* Aftermark.storekit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A2FE53D80C62718A9668BED5 /* Aftermark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aftermark.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0FCED2AA9C5FBB3A21113B69 /* AftermarkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AftermarkApp.swift; sourceTree = "<group>"; };
 		5F958E474D69618B1BF33BCC /* DebugReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugReplay.swift; sourceTree = "<group>"; };
+		3B8A807525D0935D41C63D6B /* GameMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameMenu.swift; sourceTree = "<group>"; };
 		8E5F9A071BF8F52FD291503E /* GameScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
 		6B3B9CA9C5414DF18BDBBE9A /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		7804F7A63C4FD9C2B0C7ECC9 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		7A9CB7A4158B302DD41DC5F0 /* SoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlayer.swift; sourceTree = "<group>"; };
 		0855E96129EFDDF06967C857 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
 		581B8BAD68F1655591091343 /* GameConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameConfig.swift; sourceTree = "<group>"; };
+		E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationConfig.swift; sourceTree = "<group>"; };
 		C9627E4089566C69D19BDF2F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A2D5FFE35A2C4D5D485E3F0F /* AdPacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdPacing.swift; sourceTree = "<group>"; };
 		F3C319958EA0F8633C201354 /* RingSimulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingSimulation.swift; sourceTree = "<group>"; };
 		44E204CEE578518A31E2EB95 /* RingTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingTypes.swift; sourceTree = "<group>"; };
 		11663B2CE058D4CF59502C41 /* RoutePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePlanner.swift; sourceTree = "<group>"; };
+		7A1F1B689C414414DBF4E484 /* SavedValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedValues.swift; sourceTree = "<group>"; };
 		B5E6CB2C36F156C8CE557F69 /* SeededRandom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededRandom.swift; sourceTree = "<group>"; };
 		5EAB1311C60574E1B9A4CADA /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		0EB69379CC2372E24D6F9D5A /* EffectsNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsNode.swift; sourceTree = "<group>"; };
 		8D15622ECC34DAB5E9D14BFD /* HUDNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDNode.swift; sourceTree = "<group>"; };
 		206315C04F08D67D8D3D67BA /* LightTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightTextures.swift; sourceTree = "<group>"; };
+		CFC485ADD7D8DFE858A1B1CE /* PillButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillButton.swift; sourceTree = "<group>"; };
 		844122030050F4CFE02E168D /* PlayfieldNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayfieldNode.swift; sourceTree = "<group>"; };
+		DE2CD8608B916121CCE3EEE5 /* AdConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdConsent.swift; sourceTree = "<group>"; };
+		F764328211466B36CF5BF907 /* AdSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdSlot.swift; sourceTree = "<group>"; };
+		634A9E40B649EB09EE8474DB /* InterstitialAds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterstitialAds.swift; sourceTree = "<group>"; };
+		99BB8B0E859FB69DDC7641FF /* Monetization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Monetization.swift; sourceTree = "<group>"; };
+		3BE90104B5E438AF28CC5E0B /* RemoveAdsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoveAdsStore.swift; sourceTree = "<group>"; };
+		125A37C8556A3DD77A6CC44E /* RewardedVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardedVideo.swift; sourceTree = "<group>"; };
 		FB8BAFFA0315E8BF5DBFBA8D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		71FBA354108E4B27CE413513 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		D2CE42801CD09C82730ECEA8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A7E9E9FAA54A70A0E4220305 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E3A0D6B4EB6704BBF5E830D2 /* RemoveAdsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoveAdsStoreTests.swift; sourceTree = "<group>"; };
+		18E8E181DCA39048C20E6546 /* Aftermark.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Aftermark.storekit; sourceTree = "<group>"; };
+		D5EDD5131D9D9C8D702525B0 /* AftermarkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AftermarkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B426A8F71933ED205F09323A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		857A145678B3039050F10ACF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				07E329D77F9D48CD827E8E17 /* GoogleMobileAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8DD81AF613CA1B917D06BF8 /* TestFrameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -71,8 +111,17 @@
 				DD212A761B8F36CCFB5B7301 /* Sources */,
 				93EE02F87BFEAE9F69DAB957 /* Res */,
 				AA552A980EE6C5F6A0A7D00D /* ConfigFiles */,
+				5A4B51482782946511F865CC /* Tests */,
 				845E536077CF0B3F115A99C7 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		5A4B51482782946511F865CC /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				E3A0D6B4EB6704BBF5E830D2 /* RemoveAdsStoreTests.swift */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		DD212A761B8F36CCFB5B7301 /* Sources */ = {
@@ -84,6 +133,7 @@
 				2CDFC0BA92330F847A79CDF3 /* SCore */,
 				94380C534083D2772CBEB142 /* SLocalization */,
 				F7C72EC55679B46201324B78 /* SRendering */,
+				62F660ACAFCB6CB9E478484F /* SServices */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -93,6 +143,7 @@
 			children = (
 				0FCED2AA9C5FBB3A21113B69 /* AftermarkApp.swift */,
 				5F958E474D69618B1BF33BCC /* DebugReplay.swift */,
+				3B8A807525D0935D41C63D6B /* GameMenu.swift */,
 				8E5F9A071BF8F52FD291503E /* GameScene.swift */,
 				6B3B9CA9C5414DF18BDBBE9A /* GameView.swift */,
 				7804F7A63C4FD9C2B0C7ECC9 /* Haptics.swift */,
@@ -113,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				581B8BAD68F1655591091343 /* GameConfig.swift */,
+				E7C02EE92C70C4B1D560AE39 /* MonetizationConfig.swift */,
 				C9627E4089566C69D19BDF2F /* Theme.swift */,
 			);
 			path = Config;
@@ -121,9 +173,11 @@
 		2CDFC0BA92330F847A79CDF3 /* SCore */ = {
 			isa = PBXGroup;
 			children = (
+				A2D5FFE35A2C4D5D485E3F0F /* AdPacing.swift */,
 				F3C319958EA0F8633C201354 /* RingSimulation.swift */,
 				44E204CEE578518A31E2EB95 /* RingTypes.swift */,
 				11663B2CE058D4CF59502C41 /* RoutePlanner.swift */,
+				7A1F1B689C414414DBF4E484 /* SavedValues.swift */,
 				B5E6CB2C36F156C8CE557F69 /* SeededRandom.swift */,
 			);
 			path = Core;
@@ -143,15 +197,31 @@
 				0EB69379CC2372E24D6F9D5A /* EffectsNode.swift */,
 				8D15622ECC34DAB5E9D14BFD /* HUDNode.swift */,
 				206315C04F08D67D8D3D67BA /* LightTextures.swift */,
+				CFC485ADD7D8DFE858A1B1CE /* PillButton.swift */,
 				844122030050F4CFE02E168D /* PlayfieldNode.swift */,
 			);
 			path = Rendering;
 			sourceTree = "<group>";
 		};
+		62F660ACAFCB6CB9E478484F /* SServices */ = {
+			isa = PBXGroup;
+			children = (
+				DE2CD8608B916121CCE3EEE5 /* AdConsent.swift */,
+				F764328211466B36CF5BF907 /* AdSlot.swift */,
+				634A9E40B649EB09EE8474DB /* InterstitialAds.swift */,
+				99BB8B0E859FB69DDC7641FF /* Monetization.swift */,
+				3BE90104B5E438AF28CC5E0B /* RemoveAdsStore.swift */,
+				125A37C8556A3DD77A6CC44E /* RewardedVideo.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
 		93EE02F87BFEAE9F69DAB957 /* Res */ = {
 			isa = PBXGroup;
 			children = (
+				D2CE42801CD09C82730ECEA8 /* Assets.xcassets */,
 				71FBA354108E4B27CE413513 /* Localizable.xcstrings */,
+				A7E9E9FAA54A70A0E4220305 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -159,6 +229,7 @@
 		AA552A980EE6C5F6A0A7D00D /* ConfigFiles */ = {
 			isa = PBXGroup;
 			children = (
+				18E8E181DCA39048C20E6546 /* Aftermark.storekit */,
 				FB8BAFFA0315E8BF5DBFBA8D /* Info.plist */,
 			);
 			path = Config;
@@ -168,6 +239,7 @@
 			isa = PBXGroup;
 			children = (
 				A2FE53D80C62718A9668BED5 /* Aftermark.app */,
+				D5EDD5131D9D9C8D702525B0 /* AftermarkTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -188,11 +260,69 @@
 			dependencies = (
 			);
 			name = Aftermark;
+			packageProductDependencies = (
+				18DF3901050AEF9132EF9178 /* GoogleMobileAds */,
+			);
 			productName = Aftermark;
 			productReference = A2FE53D80C62718A9668BED5 /* Aftermark.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B4B2A095E95A4ACDC20FA942 /* AftermarkTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EF4B65D91C51632969D96BE3 /* Build configuration list for PBXNativeTarget "AftermarkTests" */;
+			buildPhases = (
+				C59E9A0F7E9906FBEF2B97FB /* TestSources */,
+				A8DD81AF613CA1B917D06BF8 /* TestFrameworks */,
+				D2B69193DF9EA302CB441CA8 /* TestResources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B96E2FD7953200A4FE4E4A5B /* PBXTargetDependency */,
+			);
+			name = AftermarkTests;
+			productName = AftermarkTests;
+			productReference = D5EDD5131D9D9C8D702525B0 /* AftermarkTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		0998BCBD24C88FEB30083463 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A5F784EE00D9B824C32AB83E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F2FF632706411533904D8F69;
+			remoteInfo = Aftermark;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		B96E2FD7953200A4FE4E4A5B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F2FF632706411533904D8F69 /* Aftermark */;
+			targetProxy = 0998BCBD24C88FEB30083463 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4A42813B0D6DF30DC0BBA79A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		18DF3901050AEF9132EF9178 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4A42813B0D6DF30DC0BBA79A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXProject section */
 		A5F784EE00D9B824C32AB83E /* Project object */ = {
@@ -204,6 +334,10 @@
 				TargetAttributes = {
 					F2FF632706411533904D8F69 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					B4B2A095E95A4ACDC20FA942 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = F2FF632706411533904D8F69;
 					};
 				};
 			};
@@ -222,11 +356,15 @@
 				ja,
 			);
 			mainGroup = C247510F3C52800946BD4B8D /* Main */;
+			packageReferences = (
+				4A42813B0D6DF30DC0BBA79A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			productRefGroup = 845E536077CF0B3F115A99C7 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				F2FF632706411533904D8F69 /* Aftermark */,
+				B4B2A095E95A4ACDC20FA942 /* AftermarkTests */,
 			);
 		};
 /* End PBXProject section */
@@ -236,7 +374,17 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D8475FCCE51D96C2CDAFE2CC /* Assets.xcassets in Resources */,
 				DB643E69C6D8391CA0350DB1 /* Localizable.xcstrings in Resources */,
+				6220EDCC175BF2A59D57FB4A /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D2B69193DF9EA302CB441CA8 /* TestResources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF7BB7E75036FFAC0C7CE08E /* Aftermark.storekit in TestResources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -249,22 +397,41 @@
 			files = (
 				E013FF5CDBE015265E1BE9BC /* AftermarkApp.swift in Sources */,
 				4E83D1CF5202BC6DE01E7CF1 /* DebugReplay.swift in Sources */,
+				AACDE854A763653791B782A5 /* GameMenu.swift in Sources */,
 				66F51A6AAA8AEBB7451228F7 /* GameScene.swift in Sources */,
 				C5FC2389BAD7487B223159A3 /* GameView.swift in Sources */,
 				87FC264384CFDF94CABD6B50 /* Haptics.swift in Sources */,
 				1C8D27CFE963FB332C67C2EB /* SoundPlayer.swift in Sources */,
 				EB66B2CF7715812066076448 /* SoundSynth.swift in Sources */,
 				4FF7B0DD3A991B8FECD772AD /* GameConfig.swift in Sources */,
+				CADE1BC93DCE076910017529 /* MonetizationConfig.swift in Sources */,
 				A72AAFA4AF1576A44FFA1C9F /* Theme.swift in Sources */,
+				1D0EEE2874156E56E0D1ACA3 /* AdPacing.swift in Sources */,
 				393328EBD928619859DC0E2F /* RingSimulation.swift in Sources */,
 				DEB3D9B5ECB1E177966FA2F1 /* RingTypes.swift in Sources */,
 				950803FE845A232D939CAE75 /* RoutePlanner.swift in Sources */,
+				4E99AE39E909DA901EE3F3B7 /* SavedValues.swift in Sources */,
 				EBF0D22A7518F0304261A089 /* SeededRandom.swift in Sources */,
 				CAB7EC5ED8EA7261BA48ACCB /* L10n.swift in Sources */,
 				A2B675AAF8228DC0A2AA6BE2 /* EffectsNode.swift in Sources */,
 				CBA68704E5D8C9275DEFCED1 /* HUDNode.swift in Sources */,
 				7AC8852D8D715C0F0924F211 /* LightTextures.swift in Sources */,
+				B8C28527AAF4CFF9A0F1F8AA /* PillButton.swift in Sources */,
 				ACD18486FEBEFF89A2A3B603 /* PlayfieldNode.swift in Sources */,
+				FE34E9F62B4CB551CF808967 /* AdConsent.swift in Sources */,
+				BC0F4B199D5E411AD329BFFA /* AdSlot.swift in Sources */,
+				0FBB51670839B6407EF510BF /* InterstitialAds.swift in Sources */,
+				06CCD1777B2C0F0B7C71478D /* Monetization.swift in Sources */,
+				9205709E9F6425F240791987 /* RemoveAdsStore.swift in Sources */,
+				0304069E4D95F1DC28816CFC /* RewardedVideo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C59E9A0F7E9906FBEF2B97FB /* TestSources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6612856283F779CAFDFE07D8 /* RemoveAdsStoreTests.swift in TestSources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -318,24 +485,60 @@
 			};
 			name = Release;
 		};
+		CA0E8574DAA0A4B5DC8506CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.aftermark.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aftermark.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Aftermark";
+			};
+			name = Debug;
+		};
+		28D84DE1462864D601F15846 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.aftermark.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aftermark.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Aftermark";
+			};
+			name = Release;
+		};
 		B25E3B77F41E4A798C8B13D1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aftermark;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.aftermark;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -347,21 +550,25 @@
 		2BCA3F100A228E72FB9B3174 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aftermark;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.aftermark;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -387,6 +594,15 @@
 			buildConfigurations = (
 				B25E3B77F41E4A798C8B13D1 /* Debug */,
 				2BCA3F100A228E72FB9B3174 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EF4B65D91C51632969D96BE3 /* Build configuration list for PBXNativeTarget "AftermarkTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0E8574DAA0A4B5DC8506CF /* Debug */,
+				28D84DE1462864D601F15846 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -31,7 +31,7 @@ jobs:
       matrix:
         os: [macos-26, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -55,12 +55,21 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/release" \
             CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning:|BUILD'
 
+      - name: Buy, refund and restore Remove Ads with the local test store
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available | grep -E 'iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Aftermark.xcodeproj -scheme Aftermark \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" \
+            -parallel-testing-enabled NO | grep -E 'error:|Test [Cc]ase|TEST|Executed'
+
       - name: Take screenshots in the iPhone simulator
+        if: ${{ !cancelled() }}
         run: |
           app="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Aftermark.app"
           mkdir -p "$RUNNER_TEMP/shots"
           device=$(xcrun simctl list devices available | grep -E 'iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$device"
+          xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b > /dev/null
           xcrun simctl install "$device" "$app"
           taps() { grep "^$1;" .github/checks/recorded-runs.txt | cut -d';' -f2; }
@@ -78,12 +87,17 @@ jobs:
           shot 4-live-run 30 -replaySeed 5 -replayTaps "$(taps 5)"
           shot 5-turkish 10 -replaySeed 18 -replayTaps "$(taps 18)" -replayStop 7773 -AppleLanguages "(tr)" -AppleLocale tr_TR
           shot 6-korean-falls-back-to-english 10 -AppleLanguages "(ko)" -AppleLocale ko_KR
-          xcrun simctl spawn "$device" log show --last 10m --info --style compact --predicate 'subsystem == "Aftermark"' | tail -20
+          # These load Google's test ads over the network.
+          shot 7-video 45 -replaySeed 5 -replayTaps "$(taps 5)" -replayNext video
+          shot 8-continued 25 -replaySeed 5 -replayTaps "$(taps 5)" -replayNext revive
+          shot 9-ad-between-runs 45 -replaySeed 5 -replayTaps "$(taps 5)" -replayNext ad
+          xcrun simctl spawn "$device" log show --last 10m --info --style compact --predicate 'subsystem == "Aftermark"' | tail -40
 
       # Lets tools that can read logs, but not download artifacts, see the pictures.
       - name: Print small screenshots to the log
+        if: always()
         run: |
-          cd "$RUNNER_TEMP/shots"
+          cd "$RUNNER_TEMP/shots" || exit 0
           for png in *.png; do
             sips -s format jpeg -s formatOptions 80 --resampleWidth 600 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
             echo "IMAGE-BEGIN ${png%.png}"

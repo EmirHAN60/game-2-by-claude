@@ -52,6 +52,14 @@ struct RingSimulation {
         report(.flip, travel: travel, isInside: isInside)
     }
 
+    /// Brings the run back after a crash with a clear ring. Score and pace stay.
+    mutating func revive() {
+        guard isOver else { return }
+        killer = nil
+        spikes.removeAll()
+        planSparks()
+    }
+
     /// Advances the run by one fixed step.
     mutating func step() {
         guard !isOver else { return }

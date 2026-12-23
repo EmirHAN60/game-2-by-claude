@@ -14,14 +14,26 @@ for line in text.split(separator: "\n") where !line.hasPrefix("#") {
         run.step()
         steps += 1
     }
-    let result = [
+    var result = [
         String(steps), String(run.score), run.killer?.cause.rawValue ?? "none",
         String(format: "%.6f", run.travel), String(run.spikes.count), String(run.sparks.count)
     ]
     checked += 1
-    if result != Array(parts[2...7]) {
+    // A crashed run is brought back and left alone until it ends again.
+    var stepsAfter = 0
+    if run.isOver {
+        run.revive()
+        while !run.isOver && stepsAfter < 5000 {
+            run.step()
+            stepsAfter += 1
+        }
+        result += [String(stepsAfter), String(run.score)]
+    } else {
+        result += ["0", "0"]
+    }
+    if result != Array(parts[2...9]) {
         failures += 1
-        print("Seed \(parts[0]) differs. Browser: \(parts[2...7].joined(separator: " ")). Swift: \(result.joined(separator: " "))")
+        print("Seed \(parts[0]) differs. Browser: \(parts[2...9].joined(separator: " ")). Swift: \(result.joined(separator: " "))")
     }
 }
 print("\(checked - failures) of \(checked) recorded runs match the browser version")
@@ -38,4 +50,13 @@ for effect in SoundEffect.all {
     }
 }
 print("\(SoundEffect.all.count - badSounds) of \(SoundEffect.all.count) sounds are in range")
-exit(failures == 0 && checked > 0 && badSounds == 0 ? 0 : 1)
+
+// Ads need both enough runs and enough time.
+var pacing = AdPacing(config: .standard, now: 1_000)
+var pacingIsRight = !pacing.isAdDue(at: 9_000)
+for _ in 0..<GameConfig.standard.runsBetweenAds { pacing.runFinished() }
+pacingIsRight = pacingIsRight && !pacing.isAdDue(at: 1_179) && pacing.isAdDue(at: 1_180)
+pacing.adShown(at: 1_180)
+pacingIsRight = pacingIsRight && !pacing.isAdDue(at: 1_400)
+print("Ad pacing is \(pacingIsRight ? "right" : "wrong")")
+exit(failures == 0 && checked > 0 && badSounds == 0 && pacingIsRight ? 0 : 1)

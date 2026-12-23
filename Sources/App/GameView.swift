@@ -21,13 +21,20 @@ final class GameSKView: SKView {
         fatalError("The game view is created in code")
     }
 
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        gameScene?.topInset = window?.safeAreaInsets.top ?? safeAreaInsets.top
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.width > 0, bounds.height > 0 else { return }
         if let gameScene {
             gameScene.size = bounds.size
+            gameScene.topInset = window?.safeAreaInsets.top ?? safeAreaInsets.top
         } else {
             let scene = GameScene(config: .standard, size: bounds.size)
+            scene.topInset = window?.safeAreaInsets.top ?? safeAreaInsets.top
             gameScene = scene
             presentScene(scene)
         }

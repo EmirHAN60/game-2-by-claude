@@ -8,6 +8,13 @@ final class GameScene: SKScene {
         case playing
         case paused
         case over
+        /// An ad or a purchase is on screen.
+        case waiting
+    }
+
+    /// Height of the status bar area, which the menu button stays clear of.
+    var topInset: CGFloat = 0 {
+        didSet { placeMenuButton() }
     }
 
     private let config: GameConfig
@@ -15,12 +22,20 @@ final class GameScene: SKScene {
     private let hud = HUDNode()
     private let sound = SoundPlayer()
     private let haptics = Haptics()
+    private let saved: SavedValues
+    private let monetization: Monetization
+    private let offerButton = PillButton()
+    private let menuButton = SKSpriteNode()
 
     private var simulation: RingSimulation
     private var phase = Phase.ready
-    private var best = 0
+    private var best: Int
     private var isNewBest = false
     private var hasFlipped = false
+    private var hasContinued = false
+    /// Remembers that a video was offered after this run, even if it expires while the player decides.
+    private var wasOffered = false
+    private var pauseMessage = ""
     /// Sparks caught in a row. It only raises the pitch of the spark sound.
     private var streak = 0
     private var lane: CGFloat = 1
@@ -38,12 +53,19 @@ final class GameScene: SKScene {
     init(config: GameConfig, size: CGSize) {
         self.config = config
         field = PlayfieldNode(config: config)
+        let saved = SavedValues()
+        self.saved = saved
+        monetization = Monetization(game: config, identifiers: .current, saved: saved)
+        best = saved.best
         simulation = RingSimulation(config: config, seed: UInt32.random(in: .min ... .max))
         super.init(size: size)
         scaleMode = .resizeFill
         backgroundColor = Theme.ground
         addChild(field)
         addChild(hud)
+        addChild(offerButton)
+        addChild(menuButton)
+        prepareMenuButton()
         layoutNodes()
     }
 
@@ -55,6 +77,12 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         sound.prepare()
         haptics.prepare()
+        monetization.store.onChange = { [weak self] in self?.refresh() }
+        monetization.consent.onQuestionReady = { [weak self] in
+            guard let self, phase == .ready else { return }
+            askForConsent()
+        }
+        monetization.start()
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(appWillResignActive),
@@ -77,6 +105,8 @@ final class GameScene: SKScene {
         let middle = CGPoint(x: size.width / 2, y: size.height * 0.53)
         field.stopShaking(at: middle)
         hud.position = middle
+        offerButton.position = CGPoint(x: middle.x, y: middle.y - radius * 2.2)
+        placeMenuButton()
         field.layout(radius: radius)
         hud.layout(radius: radius, maxWidth: size.width - 32)
         refresh()
@@ -86,6 +116,7 @@ final class GameScene: SKScene {
     // MARK: Input
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let place = touches.first?.location(in: self), pressButton(at: place) { return }
         switch phase {
         case .playing:
             simulation.flip()
@@ -96,14 +127,30 @@ final class GameScene: SKScene {
         case .ready:
             start()
         case .over:
-            if overTime >= config.retryDelay { start() }
+            if overTime >= config.retryDelay { retry() }
+        case .waiting:
+            return
         }
         refresh()
+    }
+
+    private func pressButton(at place: CGPoint) -> Bool {
+        guard let presenter = view?.window?.rootViewController, presenter.presentedViewController == nil else { return false }
+        guard phase == .ready || (phase == .over && overTime >= config.retryDelay) else { return false }
+        let menu = GameMenu(monetization: monetization, presenter: presenter)
+        if !menuButton.isHidden, menuButton.frame.insetBy(dx: -14, dy: -14).contains(place) {
+            menu.show()
+            return true
+        }
+        guard offerButton.isHit(at: place) else { return false }
+        if phase == .over { watchVideo(from: presenter) } else { menu.buy() }
+        return true
     }
 
     @objc private func appWillResignActive() {
         guard phase == .playing else { return }
         phase = .paused
+        pauseMessage = L10n.paused
         refresh()
     }
 
@@ -115,15 +162,108 @@ final class GameScene: SKScene {
         lane = 1
         leftover = 0
         streak = 0
+        hasContinued = false
+        wasOffered = false
         phase = .playing
         sound.play(.start)
         haptics.prepare()
     }
 
+    // MARK: Between runs
+
+    /// Turning down the video can bring an ad, but only when one is due and loaded.
+    private func retry() {
+        guard let presenter = view?.window?.rootViewController else { return start() }
+        if monetization.consent.hasQuestion {
+            showReady()
+            askForConsent()
+        } else if wasOffered && monetization.isInterstitialDue {
+            phase = .waiting
+            monetization.showInterstitial(from: presenter) { [weak self] in self?.showReady() }
+        } else {
+            start()
+        }
+    }
+
+    private func showReady() {
+        simulation = RingSimulation(config: config, seed: UInt32.random(in: .min ... .max))
+        field.reset()
+        lane = 1
+        phase = .ready
+        monetization.store.loadProduct()
+        refresh()
+    }
+
+    private func askForConsent() {
+        guard let presenter = view?.window?.rootViewController, presenter.presentedViewController == nil else { return }
+        monetization.consent.ask(from: presenter)
+    }
+
+    private func watchVideo(from presenter: UIViewController) {
+        phase = .waiting
+        hasContinued = true
+        monetization.showVideo(from: presenter) { [weak self] isEarned in
+            guard let self else { return }
+            if isEarned { continueRun() } else { phase = .over }
+            refresh()
+        }
+    }
+
+    /// Waits for a tap, so the player is ready when the dot moves again.
+    private func continueRun() {
+        simulation.revive()
+        field.reset()
+        streak = 0
+        leftover = 0
+        phase = .paused
+        pauseMessage = L10n.resume
+    }
+
+    private var isVideoOffered: Bool {
+        phase == .over && !hasContinued && simulation.score >= config.continueMinimumScore && monetization.isVideoReady
+    }
+
+    // MARK: Buttons
+
+    private func prepareMenuButton() {
+        let symbol = UIImage(systemName: "gearshape.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 44))
+        guard let image = symbol?.withTintColor(Theme.quietText, renderingMode: .alwaysOriginal) else { return }
+        let drawn = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
+        menuButton.texture = SKTexture(image: drawn)
+        menuButton.size = CGSize(width: 24, height: 24 * image.size.height / image.size.width)
+        menuButton.zPosition = 5
+    }
+
+    private func placeMenuButton() {
+        menuButton.position = CGPoint(x: size.width - 34, y: size.height - max(topInset, 20) - 24)
+    }
+
+    private func showButtons() {
+        menuButton.isHidden = phase != .ready && phase != .over
+        let textSize = max(14, min(size.width * 0.36, size.height * 0.27) * 0.13)
+        if isVideoOffered {
+            wasOffered = true
+            offerButton.show(L10n.watchVideo, textSize: textSize, maxWidth: size.width - 32, isFilled: true)
+        } else if phase == .ready, let price = monetization.store.price {
+            offerButton.show(L10n.removeAds(price: price), textSize: textSize, maxWidth: size.width - 32, isFilled: false)
+        } else {
+            offerButton.isHidden = true
+        }
+    }
+
+    // MARK: Time
+
     override func update(_ currentTime: TimeInterval) {
         let seconds = min(config.longestFrame, max(0, currentTime - (lastUpdate ?? currentTime)))
         lastUpdate = currentTime
-        if phase == .over { overTime += seconds }
+        if phase == .over {
+            overTime += seconds
+            // A video can finish loading while the result is on screen.
+            showButtons()
+            #if DEBUG
+            finishReplay()
+            #endif
+        }
         guard phase == .playing else { return }
         advance(by: seconds)
         refresh()
@@ -181,6 +321,8 @@ final class GameScene: SKScene {
         overTime = 0
         isNewBest = simulation.score > best
         best = max(best, simulation.score)
+        saved.best = best
+        if !hasContinued { monetization.runFinished() }
         if isNewBest { sound.play(.newBest) }
         refresh()
         if let killer = simulation.killer { field.highlight(killer) }
@@ -191,14 +333,15 @@ final class GameScene: SKScene {
 
     private func refresh() {
         field.show(simulation, lane: lane)
+        showButtons()
         switch phase {
         case .ready:
             hud.showReady(best: best)
         case .playing:
             hud.showPlaying(score: simulation.score, best: best, hint: hasFlipped ? "" : L10n.hint)
         case .paused:
-            hud.showPlaying(score: simulation.score, best: best, hint: L10n.paused)
-        case .over:
+            hud.showPlaying(score: simulation.score, best: best, hint: pauseMessage)
+        case .over, .waiting:
             guard let killer = simulation.killer else { return }
             hud.showOver(
                 score: simulation.score,
@@ -228,9 +371,26 @@ final class GameScene: SKScene {
         refresh()
         // Freeze shortly after, so a screenshot catches the effects in motion.
         run(.sequence([.wait(forDuration: 0.2), .run { [weak self] in
-            self?.phase = self?.phase == .playing ? .paused : .over
-            self?.isPaused = true
+            self?.view?.isPaused = true
         }]))
+    }
+
+    /// Does what the launch arguments ask for after the crash, as soon as the ads are loaded.
+    private func finishReplay() {
+        guard overTime > 1, let next = replay?.next, let presenter = view?.window?.rootViewController else { return }
+        switch next {
+        case .video:
+            guard isVideoOffered else { return }
+            watchVideo(from: presenter)
+        case .ad:
+            guard monetization.isInterstitialReady else { return }
+            phase = .waiting
+            monetization.showInterstitial(from: presenter) { [weak self] in self?.showReady() }
+        case .revive:
+            continueRun()
+            refresh()
+        }
+        replay = nil
     }
 
     private func tapForReplay() {

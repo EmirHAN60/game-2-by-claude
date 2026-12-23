@@ -49,6 +49,15 @@ struct GameConfig {
     /// Quickest pair of taps the check may ask for.
     var routeTapGapSeconds = 0.22
 
+    // MARK: Continuing and ads
+
+    /// Below this score a run is not worth continuing, so no video is offered.
+    var continueMinimumScore = 5
+    /// Finished runs before each ad between runs.
+    var runsBetweenAds = 5
+    /// Seconds since the last ad of any kind, or since the game opened.
+    var secondsBetweenAds = 180.0
+
     // MARK: Feel
 
     /// Taps are ignored for this long after a crash, so a late tap does not skip the result.

@@ -11,6 +11,23 @@ enum L10n {
     static var ownSpike: String { String(localized: "ownSpike", defaultValue: "You hit your own spike") }
     static var missedSpark: String { String(localized: "missedSpark", defaultValue: "You hit a spark you missed") }
 
+    static var resume: String { String(localized: "resume", defaultValue: "Tap to continue") }
+    static var watchVideo: String { String(localized: "watchVideo", defaultValue: "Watch a video to continue") }
+    static var removeAds: String { String(localized: "removeAds", defaultValue: "Remove ads") }
+    static var removeAdsNote: String { String(localized: "removeAdsNote", defaultValue: "Removes the ads between runs. Videos you choose to watch stay.") }
+    static var restore: String { String(localized: "restore", defaultValue: "Restore purchases") }
+    static var privacy: String { String(localized: "privacy", defaultValue: "Privacy choices") }
+    static var cancel: String { String(localized: "cancel", defaultValue: "Cancel") }
+    static var ok: String { String(localized: "ok", defaultValue: "OK") }
+    static var adsRemoved: String { String(localized: "adsRemoved", defaultValue: "Ads are removed. Thank you!") }
+    static var nothingToRestore: String { String(localized: "nothingToRestore", defaultValue: "No earlier purchase was found.") }
+    static var purchasePending: String { String(localized: "purchasePending", defaultValue: "The purchase is waiting for approval.") }
+    static var purchaseFailed: String { String(localized: "purchaseFailed", defaultValue: "That didn’t work. Please try again later.") }
+
+    static func removeAds(price: String) -> String {
+        String(localized: "removeAdsPrice", defaultValue: "Remove ads (\(price))")
+    }
+
     static func best(_ score: Int) -> String {
         String(localized: "best", defaultValue: "Best \(score)")
     }
