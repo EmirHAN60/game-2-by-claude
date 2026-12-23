@@ -22,6 +22,20 @@ struct Spike: Identifiable {
     let madeAt: Double
 }
 
+/// Something that just happened, for sound, haptics and effects. `isInside` is the side it happened on.
+struct RingEvent {
+    enum Kind {
+        case flip
+        case spark
+        case missedSpark
+        case crash
+    }
+
+    let kind: Kind
+    let travel: Double
+    let isInside: Bool
+}
+
 enum Ring {
     /// Shortest way around the ring between two positions, in laps.
     static func distance(_ first: Double, _ second: Double) -> Double {

@@ -63,7 +63,7 @@ class RingSimulation {
     if (this.isOver) return;
     this.leaveSpike(this.inside, 'flip');
     this.inside = !this.inside;
-    this.events.push('flip');
+    this.report('flip', this.travel, this.inside);
   }
   leaveSpike(inside, cause) {
     const gap = this.config.wallGapDegrees / 360;
@@ -79,17 +79,20 @@ class RingSimulation {
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i], ahead = s.travel - this.travel;
       if (Math.abs(ahead) <= reach && s.inside === this.inside) {
-        this.sparks.splice(i, 1); this.score += 1; this.events.push('spark');
+        this.sparks.splice(i, 1); this.score += 1; this.report('spark', s.travel, s.inside);
       } else if (ahead < -reach) {
-        this.sparks.splice(i, 1); this.leaveSpike(this.inside, 'miss'); this.events.push('miss');
+        this.sparks.splice(i, 1); this.leaveSpike(this.inside, 'miss'); this.report('miss', s.travel, s.inside);
       }
     }
     this.spikes = this.spikes.filter(s => this.travel < s.travel + 1 + hit * 1.5);
     this.killer = this.spikes.find(s => s.inside === this.inside && this.travel - s.travel > 0.5
       && lapDistance(s.travel, this.travel) < hit) || null;
-    if (this.killer) { this.events.push('crash'); return; }
+    if (this.killer) { this.report('crash', this.travel, this.inside); return; }
     this.planSparks();
   }
+
+  // What just happened, for sound and effects. The caller empties the list.
+  report(kind, travel, inside) { this.events.push({ kind, travel, inside }); }
 
   // Sparks appear only where a safe route exists.
   planSparks() {
@@ -145,36 +148,236 @@ class RingSimulation {
   }
 }
 
+// ---- Player texts. The same as Resources/Localizable.xcstrings. ----
+const TEXTS = {
+  'en': {
+    start: "Tap to start",
+    retry: "Tap to retry",
+    hint: "Tap to switch sides",
+    paused: "Paused. Tap to continue",
+    best: "Best {}",
+    newBest: "New best!",
+    ownSpike: "You hit your own spike",
+    missedSpark: "You hit a spark you missed",
+    tappedAgo: "You tapped here {} seconds ago",
+    missedAgo: "You missed it {} seconds ago",
+  },
+  'tr': {
+    start: "Başlamak için dokun",
+    retry: "Tekrar denemek için dokun",
+    hint: "Taraf değiştirmek için dokun",
+    paused: "Duraklatıldı. Devam etmek için dokun",
+    best: "En iyi {}",
+    newBest: "Yeni rekor!",
+    ownSpike: "Kendi dikenine çarptın",
+    missedSpark: "Kaçırdığın kıvılcıma çarptın",
+    tappedAgo: "{} saniye önce buraya dokundun",
+    missedAgo: "Onu {} saniye önce kaçırdın",
+  },
+  'de': {
+    start: "Zum Starten tippen",
+    retry: "Tippen für neuen Versuch",
+    hint: "Tippen, um die Seite zu wechseln",
+    paused: "Pausiert. Zum Fortsetzen tippen",
+    best: "Rekord {}",
+    newBest: "Neuer Rekord!",
+    ownSpike: "Du hast deinen eigenen Stachel getroffen",
+    missedSpark: "Du hast einen verpassten Funken getroffen",
+    tappedAgo: "Hier hast du vor {} Sekunden getippt",
+    missedAgo: "Du hast ihn vor {} Sekunden verpasst",
+  },
+  'es': {
+    start: "Toca para empezar",
+    retry: "Toca para reintentar",
+    hint: "Toca para cambiar de lado",
+    paused: "En pausa. Toca para seguir",
+    best: "Récord {}",
+    newBest: "¡Nuevo récord!",
+    ownSpike: "Chocaste con tu propia púa",
+    missedSpark: "Chocaste con una chispa que dejaste pasar",
+    tappedAgo: "Tocaste aquí hace {} segundos",
+    missedAgo: "La dejaste pasar hace {} segundos",
+  },
+  'fr': {
+    start: "Touche pour commencer",
+    retry: "Touche pour réessayer",
+    hint: "Touche pour changer de côté",
+    paused: "En pause. Touche pour continuer",
+    best: "Record {}",
+    newBest: "Nouveau record !",
+    ownSpike: "Tu as touché ta propre pointe",
+    missedSpark: "Tu as touché une étincelle manquée",
+    tappedAgo: "Tu as touché ici il y a {} secondes",
+    missedAgo: "Tu l’as manquée il y a {} secondes",
+  },
+  'pt-BR': {
+    start: "Toque para começar",
+    retry: "Toque para tentar de novo",
+    hint: "Toque para trocar de lado",
+    paused: "Pausado. Toque para continuar",
+    best: "Recorde {}",
+    newBest: "Novo recorde!",
+    ownSpike: "Você bateu no seu próprio espinho",
+    missedSpark: "Você bateu em uma faísca que perdeu",
+    tappedAgo: "Você tocou aqui há {} segundos",
+    missedAgo: "Você a perdeu há {} segundos",
+  },
+  'ja': {
+    start: "タップでスタート",
+    retry: "タップでもう一度",
+    hint: "タップで内側と外側を切り替え",
+    paused: "一時停止中。タップで再開",
+    best: "ベスト {}",
+    newBest: "新記録！",
+    ownSpike: "自分が残したトゲに当たりました",
+    missedSpark: "取り逃したスパークに当たりました",
+    tappedAgo: "{}秒前にここでタップしました",
+    missedAgo: "{}秒前に取り逃しました",
+  },
+};
+
+// ---- Sound. Every sound is computed. The same recipes are in Sources/Audio/SoundSynth.swift. ----
+// Layers: [wave, start pitch, end pitch, delay, seconds, decay, level]. For noise the pitches are brightness.
+const SOUND_RATE = 44100;
+const SPARK_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];   // semitones, one step per spark in a row
+const SOUNDS = {
+  flipOut: { peak: 0.32, layers: [['sine', 340, 560, 0, 0.09, 0.035, 1], ['noise', 0.5, 0.5, 0, 0.02, 0.008, 0.25]] },
+  flipIn: { peak: 0.32, layers: [['sine', 480, 280, 0, 0.09, 0.035, 1], ['noise', 0.3, 0.3, 0, 0.02, 0.008, 0.25]] },
+  spark: { peak: 0.34, layers: [['sine', 587.33, 587.33, 0, 0.32, 0.09, 1], ['sine', 1174.66, 1174.66, 0, 0.2, 0.05, 0.4], ['triangle', 1762, 1762, 0, 0.08, 0.02, 0.2]] },
+  miss: { peak: 0.4, layers: [['triangle', 196, 110, 0, 0.22, 0.08, 1], ['sine', 104, 82, 0, 0.22, 0.09, 0.7]] },
+  crash: { peak: 0.7, layers: [['sine', 240, 42, 0, 0.55, 0.2, 1], ['noise', 0.7, 0.05, 0, 0.4, 0.1, 1.1], ['triangle', 932, 311, 0, 0.18, 0.05, 0.35]] },
+  start: { peak: 0.3, layers: [['sine', 293.66, 293.66, 0, 0.18, 0.07, 1], ['sine', 440, 440, 0.07, 0.26, 0.09, 1]] },
+  newBest: { peak: 0.4, layers: [['sine', 587.33, 587.33, 0.4, 0.3, 0.1, 1], ['sine', 739.99, 739.99, 0.49, 0.3, 0.1, 1], ['sine', 880, 880, 0.58, 0.3, 0.1, 1], ['sine', 1174.66, 1174.66, 0.67, 0.55, 0.18, 1]] }
+};
+function renderSound(recipe, pitch = 1) {
+  const total = Math.max(...recipe.layers.map(l => l[3] + l[4]));
+  const out = new Float32Array(Math.floor(total * SOUND_RATE));
+  for (const [wave, from, to, delay, seconds, decay, level] of recipe.layers) {
+    const first = Math.floor(delay * SOUND_RATE), count = Math.floor(seconds * SOUND_RATE), random = new SeededRandom(77);
+    let turn = 0, smooth = 0;
+    for (let i = 0; i < count && first + i < out.length; i++) {
+      const time = i / SOUND_RATE, glide = from + (to - from) * time / seconds;
+      let value;
+      if (wave === 'noise') { smooth += (random.next() * 2 - 1 - smooth) * glide; value = smooth; }
+      else {
+        turn = (turn + glide * pitch / SOUND_RATE) % 1;
+        value = wave === 'sine' ? Math.sin(2 * Math.PI * turn) : 4 * Math.abs(turn - 0.5) - 1;
+      }
+      // The short ramps at both ends avoid clicks.
+      out[first + i] += value * level * Math.exp(-time / decay) * Math.min(time / 0.002, 1) * Math.min((seconds - time) / 0.006, 1);
+    }
+  }
+  const loudest = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  return out.map(v => v / loudest * recipe.peak);
+}
+class SoundPlayer {
+  constructor() { this.context = null; this.buffers = {}; }
+  // Browsers allow sound only after a tap, so this runs on the first one.
+  wake() {
+    if (this.context) { if (this.context.state === 'suspended') this.context.resume(); return; }
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    this.context = new Context();
+    const store = (name, samples) => {
+      const buffer = this.context.createBuffer(1, samples.length, SOUND_RATE);
+      buffer.getChannelData(0).set(samples); this.buffers[name] = buffer;
+    };
+    for (const name of Object.keys(SOUNDS)) if (name !== 'spark') store(name, renderSound(SOUNDS[name]));
+    SPARK_STEPS.forEach((step, i) => store('spark' + i, renderSound(SOUNDS.spark, 2 ** (step / 12))));
+  }
+  play(name) {
+    if (!this.context || !this.buffers[name]) return;
+    const source = this.context.createBufferSource();
+    source.buffer = this.buffers[name]; source.connect(this.context.destination); source.start();
+  }
+}
+
 // ---- Drawing and input. ----
-const COLORS = { ground: '#0b1020', ring: '#5b6a9a', dot: '#35e6ff', spark: '#ffffff', spike: '#ff3d9a', text: '#e8ecff', quiet: '#9aa7d4' };
-const RETRY_DELAY = 0.35, FLIP_SECONDS = 0.08;
+const COLORS = { ground: '#0b1020', ring: [91, 106, 154], hotRing: [168, 92, 214], dot: '#35e6ff', spark: '#ffffff', spike: '#ff3d9a', text: '#e8ecff', quiet: '#9aa7d4' };
+const RETRY_DELAY = 0.35, FLIP_SECONDS = 0.08, GROW_SECONDS = 0.14, SHAKE_SECONDS = 0.3, TRAIL_SECONDS = 0.2;
+const LANE = 0.13;
 const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const sound = new SoundPlayer();
 let width = 0, height = 0, phase = 'ready', game = null, best = 0, newBest = false, hasFlipped = false;
-let lane = 1, overTime = 0, leftover = 0, lastFrame = 0;
+let lane = 1, clock = 0, overTime = 0, leftover = 0, lastFrame = 0, streak = 0, popTime = 1;
+let trail = [], bits = [], born = new Map();
+
+const language = (() => {
+  for (const tag of navigator.languages || [navigator.language || 'en']) {
+    const found = Object.keys(TEXTS).find(l => l === tag || l.split('-')[0] === tag.split('-')[0]);
+    if (found) return found;
+  }
+  return 'en';
+})();
+document.documentElement.lang = language;
+const say = (key, value = '') => TEXTS[language][key].replace('{}', value);
 
 const newGame = () => new RingSimulation(CONFIG, Math.floor(Math.random() * 4294967296));
-function start() { game = newGame(); phase = 'playing'; lane = 1; leftover = 0; }
+function start() {
+  game = newGame(); phase = 'playing'; lane = 1; leftover = 0; streak = 0; popTime = 1;
+  trail = []; bits = []; born = new Map();
+  sound.play('start');
+}
 function press() {
-  if (phase === 'playing') { game.flip(); hasFlipped = true; }
+  sound.wake();
+  if (phase === 'playing') { game.flip(); hasFlipped = true; handleEvents(); }
   else if (phase === 'paused') phase = 'playing';
   else if (phase === 'ready' || overTime >= RETRY_DELAY) start();
+}
+function handleEvents() {
+  for (const e of game.events) {
+    if (e.kind === 'flip') sound.play(e.inside ? 'flipIn' : 'flipOut');
+    if (e.kind === 'spark') {
+      sound.play('spark' + Math.min(streak, SPARK_STEPS.length - 1));
+      streak += 1; popTime = 0; burst(e, 8, COLORS.spark, 0.9, 0.35);
+    }
+    if (e.kind === 'miss') { streak = 0; sound.play('miss'); }
+    if (e.kind === 'crash') { sound.play('crash'); burst(e, 14, COLORS.dot, 1.7, 0.6); burst(e, 8, COLORS.spike, 1.2, 0.6); }
+  }
+  game.events.length = 0;
+}
+// Distances are shares of the ring's radius, and speeds are per second.
+function burst(e, count, color, speed, seconds) {
+  const a = e.travel * 2 * Math.PI, r = 1 + (e.inside ? -LANE : LANE);
+  for (let i = 0; i < count; i++) {
+    const way = (i + Math.random() * 0.7) / count * 2 * Math.PI, pace = speed * (0.4 + Math.random() * 0.6);
+    bits.push({ x: Math.sin(a) * r, y: -Math.cos(a) * r, dx: Math.sin(way) * pace, dy: Math.cos(way) * pace, age: 0, life: seconds * (0.7 + Math.random() * 0.3), color });
+  }
 }
 function finish() {
   phase = 'over'; overTime = 0;
   newBest = game.score > best; best = Math.max(best, game.score);
+  if (newBest) sound.play('newBest');
 }
 function advance(seconds) {
+  if (phase === 'paused') return;
+  clock += seconds; popTime += seconds;
+  for (const b of bits) { b.age += seconds; const slow = Math.exp(-3 * b.age); b.x += b.dx * slow * seconds; b.y += b.dy * slow * seconds; }
+  bits = bits.filter(b => b.age < b.life);
   if (phase === 'over') overTime += seconds;
   if (phase !== 'playing') return;
   leftover += seconds;
   while (leftover >= CONFIG.stepSeconds && phase === 'playing') {
-    leftover -= CONFIG.stepSeconds; game.step(); game.events.length = 0;
+    leftover -= CONFIG.stepSeconds; game.step(); handleEvents();
     if (game.isOver) finish();
   }
   const target = game.inside ? -1 : 1, move = 2 * seconds / FLIP_SECONDS;
   lane += Math.max(-move, Math.min(move, target - lane));
+  trail.push({ travel: game.travel, lane, at: clock });
+  trail = trail.filter(t => clock - t.at < TRAIL_SECONDS);
 }
 
+// A soft light, drawn once per color and reused.
+const lights = {};
+function light(color) {
+  if (lights[color]) return lights[color];
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const p = c.getContext('2d'), shade = p.createRadialGradient(64, 64, 0, 64, 64, 64);
+  [[0, 'aa'], [0.25, '55'], [0.55, '1a'], [1, '00']].forEach(([at, alpha]) => shade.addColorStop(at, color + alpha));
+  p.fillStyle = shade; p.fillRect(0, 0, 128, 128);
+  return (lights[color] = c);
+}
 function resize() {
   const ratio = window.devicePixelRatio || 1;
   height = window.innerHeight; width = Math.min(window.innerWidth, height * 0.62);
@@ -182,61 +385,84 @@ function resize() {
   canvas.style.width = width + 'px';
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
-function write(text, y, size, color, weight = 600) {
+function write(text, x, y, size, color, weight = 600) {
   g.font = `${weight} ${size}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, width / 2, y, width - 32);
+  g.fillText(text, x, y, width - 32);
 }
 function draw() {
-  const R = Math.min(width * 0.36, height * 0.27), cx = width / 2, cy = height * 0.47;
+  const R = Math.min(width * 0.36, height * 0.27);
+  g.fillStyle = COLORS.ground; g.fillRect(0, 0, width, height);
+  const force = phase === 'over' && !calm.matches ? Math.max(0, 1 - overTime / SHAKE_SECONDS) ** 2 * R * 0.07 : 0;
+  const cx = width / 2 + Math.sin(overTime * 95) * force, cy = height * 0.47 + Math.cos(overTime * 80) * force;
   const point = (travel, radius) => {
     const a = travel * 2 * Math.PI;
     return [cx + Math.sin(a) * radius, cy - Math.cos(a) * radius];
   };
-  const disc = (travel, radius, size, color, alpha = 1) => {
-    const [x, y] = point(travel, radius);
-    g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); g.arc(x, y, size, 0, 7); g.fill(); g.globalAlpha = 1;
+  const glow = (x, y, size, color, alpha) => {
+    g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';
+    g.drawImage(light(color), x - size, y - size, size * 2, size * 2);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  };
+  const grown = id => {
+    if (!born.has(id)) born.set(id, clock);
+    return Math.min(1, (clock - born.get(id)) / GROW_SECONDS);
   };
   const spike = (s, color) => {
-    const side = s.inside ? -1 : 1, base = R + side * R * 0.015, half = 4.5 / 360;
+    const side = s.inside ? -1 : 1, base = R + side * R * 0.015, half = 4.5 / 360, tall = 0.25 * grown(s.id);
+    glow(...point(s.travel, R + side * R * 0.1), R * 0.3, COLORS.spike, 0.55);
     g.fillStyle = color; g.beginPath();
-    g.moveTo(...point(s.travel - half, base)); g.lineTo(...point(s.travel, R + side * R * 0.25));
+    g.moveTo(...point(s.travel - half, base)); g.lineTo(...point(s.travel, R + side * R * tall));
     g.lineTo(...point(s.travel + half, base)); g.fill();
   };
-  g.fillStyle = COLORS.ground; g.fillRect(0, 0, width, height);
-  g.strokeStyle = COLORS.ring; g.lineWidth = R * 0.03; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
-
+  // The ring warms up as the run gets harder.
+  const heat = game.ramp, ring = COLORS.ring.map((v, i) => Math.round(v + (COLORS.hotRing[i] - v) * heat));
+  for (const [thick, alpha] of [[0.16, 0.07], [0.08, 0.13], [0.03, 1]]) {
+    g.strokeStyle = `rgba(${ring}, ${alpha})`; g.lineWidth = R * thick; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+  }
   for (const s of game.sparks) {
-    const [x, y] = point(s.travel, R + (s.inside ? -1 : 1) * R * 0.13), size = R * 0.075;
+    const [x, y] = point(s.travel, R + (s.inside ? -1 : 1) * R * LANE), size = R * 0.075 * grown(s.id);
+    glow(x, y, R * 0.24, COLORS.spark, 0.45);
     g.fillStyle = COLORS.spark; g.beginPath();
     g.moveTo(x, y - size); g.lineTo(x + size, y); g.lineTo(x, y + size); g.lineTo(x - size, y); g.fill();
   }
   for (const s of game.spikes) spike(s, COLORS.spike);
   if (phase === 'over') {
-    // Point at the spike that ended the run and show where the dot was when it was made.
+    // Point at the spike that ended the run.
     const k = game.killer, blink = Math.floor(overTime / 0.12) % 2 === 0 && overTime < 0.72;
     spike(k, blink ? COLORS.spark : COLORS.spike);
-    const [x, y] = point(k.travel, R + (k.inside ? -1 : 1) * R * 0.13);
+    const [x, y] = point(k.travel, R + (k.inside ? -1 : 1) * R * LANE);
     g.strokeStyle = COLORS.spark; g.lineWidth = 2; g.beginPath(); g.arc(x, y, R * 0.21, 0, 7); g.stroke();
   }
-  disc(game.travel, R + lane * R * 0.13, R * 0.085, COLORS.dot, phase === 'over' ? 0.55 : 1);
-
-  const big = R * 0.5, small = Math.max(14, R * 0.125);
-  if (phase === 'ready') {
-    write('Aftermark', cy - R * 0.08, R * 0.24, COLORS.text, 700);
-    write('Tap to start', cy + R * 0.18, small, COLORS.quiet);
-  } else {
-    write(String(game.score), phase === 'over' ? cy - R * 0.1 : cy, big, COLORS.text, 700);
+  if (phase !== 'over') for (const t of trail) {
+    const fresh = 1 - (clock - t.at) / TRAIL_SECONDS, [x, y] = point(t.travel, R * (1 + t.lane * LANE));
+    g.globalAlpha = 0.16 * fresh; g.fillStyle = COLORS.dot; g.beginPath(); g.arc(x, y, R * 0.075 * fresh, 0, 7); g.fill(); g.globalAlpha = 1;
   }
-  const top = cy - R * 1.62, low = cy + R * 1.55;
-  if (best > 0) write(phase === 'over' && newBest ? 'New best!' : `Best ${best}`, top, small, phase === 'over' && newBest ? COLORS.dot : COLORS.quiet);
+  const [dx, dy] = point(game.travel, R * (1 + lane * LANE));
+  if (phase !== 'over') glow(dx, dy, R * 0.36, COLORS.dot, 0.8);
+  g.globalAlpha = phase === 'over' ? 0.55 : 1; g.fillStyle = COLORS.dot; g.beginPath(); g.arc(dx, dy, R * 0.085, 0, 7); g.fill(); g.globalAlpha = 1;
+  for (const b of bits) {
+    const left = 1 - b.age / b.life;
+    g.globalAlpha = left; g.fillStyle = b.color; g.beginPath(); g.arc(cx + b.x * R, cy + b.y * R, R * 0.028 * (0.4 + left * 0.6), 0, 7); g.fill(); g.globalAlpha = 1;
+  }
+
+  const small = Math.max(14, R * 0.125), pop = calm.matches ? 1 : 1 + 0.18 * Math.max(0, 1 - popTime / 0.16);
+  if (phase === 'ready') {
+    write('Aftermark', cx, cy - R * 0.08, R * 0.24, COLORS.text, 700);
+    write(say('start'), cx, cy + R * 0.18, small, COLORS.quiet);
+  } else {
+    write(String(game.score), cx, phase === 'over' ? cy - R * 0.1 : cy, R * 0.5 * pop, COLORS.text, 700);
+  }
+  const middle = width / 2, top = height * 0.47 - R * 1.62, low = height * 0.47 + R * 1.55, beaten = phase === 'over' && newBest;
+  if (best > 0) write(beaten ? say('newBest') : say('best', best), middle, top, small, beaten ? COLORS.dot : COLORS.quiet);
   if (phase === 'over') {
-    const ago = (game.elapsed - game.killer.madeAt).toFixed(1);
-    write('Tap to retry', cy + R * 0.28, small, COLORS.quiet);
-    write(game.killer.cause === 'flip' ? 'You hit your own spike' : 'You hit a spark you missed', low, small * 1.15, COLORS.text);
-    write(game.killer.cause === 'flip' ? `You tapped here ${ago} seconds ago` : `You missed it ${ago} seconds ago`, low + small * 1.7, small, COLORS.quiet);
-  } else if (phase === 'paused') write('Paused. Tap to continue', low, small, COLORS.text);
-  else if (phase === 'playing' && !hasFlipped) write('Tap to switch sides', low, small, COLORS.text);
+    const own = game.killer.cause === 'flip';
+    const ago = (game.elapsed - game.killer.madeAt).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    write(say('retry'), cx, cy + R * 0.28, small, COLORS.quiet);
+    write(say(own ? 'ownSpike' : 'missedSpark'), middle, low, small * 1.15, COLORS.text);
+    write(say(own ? 'tappedAgo' : 'missedAgo', ago), middle, low + small * 1.7, small, COLORS.quiet);
+  } else if (phase === 'paused') write(say('paused'), middle, low, small, COLORS.text);
+  else if (phase === 'playing' && !hasFlipped) write(say('hint'), middle, low, small, COLORS.text);
 }
 function frame(now) {
   advance(Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)));

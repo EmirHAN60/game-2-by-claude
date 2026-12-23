@@ -9,6 +9,8 @@ final class HUDNode: SKNode {
     private let detail = SKLabelNode()
     private var radius: CGFloat = 100
     private var maxWidth: CGFloat = 300
+    /// What each label shows now, so text is laid out again only when it changes.
+    private var shown: [SKLabelNode: String] = [:]
 
     override init() {
         super.init()
@@ -28,6 +30,7 @@ final class HUDNode: SKNode {
     func layout(radius: CGFloat, maxWidth: CGFloat) {
         self.radius = radius
         self.maxWidth = maxWidth
+        shown.removeAll()
         top.position = CGPoint(x: 0, y: radius * 1.62)
         message.position = CGPoint(x: 0, y: -radius * 1.55)
         detail.position = CGPoint(x: 0, y: -radius * 1.55 - smallSize * 1.7)
@@ -37,7 +40,7 @@ final class HUDNode: SKNode {
         center.position = CGPoint(x: 0, y: radius * 0.08)
         underCenter.position = CGPoint(x: 0, y: -radius * 0.18)
         set(center, "Aftermark", size: radius * 0.24, weight: .bold, color: Theme.text)
-        set(underCenter, "Tap to start", size: smallSize, color: Theme.quietText)
+        set(underCenter, L10n.start, size: smallSize, color: Theme.quietText)
         showBest(best)
         set(message, "", size: smallSize, color: Theme.text)
         set(detail, "", size: smallSize, color: Theme.quietText)
@@ -56,21 +59,27 @@ final class HUDNode: SKNode {
         center.position = CGPoint(x: 0, y: radius * 0.1)
         underCenter.position = CGPoint(x: 0, y: -radius * 0.28)
         showScore(score)
-        set(underCenter, "Tap to retry", size: smallSize, color: Theme.quietText)
+        set(underCenter, L10n.retry, size: smallSize, color: Theme.quietText)
         if isNewBest {
-            set(top, "New best!", size: smallSize, color: Theme.dot)
+            set(top, L10n.newBest, size: smallSize, color: Theme.dot)
         } else {
             showBest(best)
         }
-        let ago = String(format: "%.1f", secondsAgo)
         switch killer.cause {
         case .flip:
-            set(message, "You hit your own spike", size: smallSize * 1.15, color: Theme.text)
-            set(detail, "You tapped here \(ago) seconds ago", size: smallSize, color: Theme.quietText)
+            set(message, L10n.ownSpike, size: smallSize * 1.15, color: Theme.text)
+            set(detail, L10n.tapped(secondsAgo: secondsAgo), size: smallSize, color: Theme.quietText)
         case .missedSpark:
-            set(message, "You hit a spark you missed", size: smallSize * 1.15, color: Theme.text)
-            set(detail, "You missed it \(ago) seconds ago", size: smallSize, color: Theme.quietText)
+            set(message, L10n.missedSpark, size: smallSize * 1.15, color: Theme.text)
+            set(detail, L10n.missed(secondsAgo: secondsAgo), size: smallSize, color: Theme.quietText)
         }
+    }
+
+    /// A small bounce when the score goes up.
+    func popScore() {
+        center.removeAllActions()
+        center.setScale(1.18)
+        center.run(.scale(to: 1, duration: 0.16))
     }
 
     private var smallSize: CGFloat { max(14, radius * 0.125) }
@@ -80,7 +89,7 @@ final class HUDNode: SKNode {
     }
 
     private func showBest(_ best: Int) {
-        set(top, best > 0 ? "Best \(best)" : "", size: smallSize, color: Theme.quietText)
+        set(top, best > 0 ? L10n.best(best) : "", size: smallSize, color: Theme.quietText)
     }
 
     private func set(
@@ -90,13 +99,16 @@ final class HUDNode: SKNode {
         weight: UIFont.Weight = .semibold,
         color: SKColor
     ) {
+        let content = "\(text)|\(size)|\(color)"
+        guard shown[label] != content else { return }
+        shown[label] = content
         label.isHidden = text.isEmpty
         guard !text.isEmpty else { return }
-        label.setScale(1)
+        if label !== center { label.setScale(1) }
         label.attributedText = NSAttributedString(
             string: text,
             attributes: [.font: Theme.font(size: size, weight: weight), .foregroundColor: color]
         )
-        if label.frame.width > maxWidth { label.setScale(maxWidth / label.frame.width) }
+        if label !== center, label.frame.width > maxWidth { label.setScale(maxWidth / label.frame.width) }
     }
 }

@@ -4,7 +4,7 @@ A one-tap arcade game for iPhone (iOS 17+, portrait), written in Swift and Sprit
 
 You circle a ring. A tap flips you between the outside and the inside. Every flip leaves a spike on the side you left, and every spark you miss becomes a spike on the side you are on. Each spike comes back once, one lap later. Touch one and the run ends.
 
-**Current stage: Gate A, the playable core.** There is no sound, haptics, translation, ads or purchases yet.
+**Current stage: Gate B, feel and polish.** Sound, haptics, glow, particles and translations are in. There are no ads or purchases yet.
 
 ## Run it
 
@@ -21,12 +21,25 @@ The browser version is `Web/index.html`. Open it in any browser and click, tap o
 | `Sources/Config/GameConfig.swift` | Every number that shapes the game |
 | `Sources/Config/Theme.swift` | Colors and proportions |
 | `Sources/Core/` | The rules, with no drawing code |
-| `Sources/Rendering/` | The ring, dot, sparks, spikes and text |
-| `Sources/App/` | App start, input, and the game loop |
+| `Sources/Rendering/` | The ring, dot, sparks, spikes, glow, particles and text |
+| `Sources/Audio/` | Computed sounds, with no audio files |
+| `Sources/Localization/L10n.swift` | Every text the player sees |
+| `Resources/Localizable.xcstrings` | The translations |
+| `Sources/App/` | App start, input, haptics and the game loop |
 | `Web/index.html` | The same game for the browser |
 | `.github/` | Automatic build and rule checks on GitHub's Macs |
 
 `GameConfig.swift` and `CONFIG` in `Web/index.html` hold the same numbers. Change both, then record the runs in `.github/checks/recorded-runs.txt` again, because they depend on those numbers.
+
+## Sound, haptics and motion
+
+- Sound follows the ring/silent switch and leaves the player's own music running.
+- Haptics can only be felt on a real iPhone. The simulator has none.
+- With Reduce Motion on, the ring does not shake and the score does not bounce.
+
+## Languages
+
+English, Turkish, German, Spanish, French, Brazilian Portuguese and Japanese. The game follows the device's language and falls back to English. A native speaker has not checked the translations. The browser version holds the same texts in `TEXTS`.
 
 ## Two rules that keep it fair
 

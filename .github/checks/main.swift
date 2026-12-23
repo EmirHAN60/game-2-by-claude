@@ -25,4 +25,17 @@ for line in text.split(separator: "\n") where !line.hasPrefix("#") {
     }
 }
 print("\(checked - failures) of \(checked) recorded runs match the browser version")
-exit(failures == 0 && checked > 0 ? 0 : 1)
+
+// Every sound must exist, stay within range and start and end in silence, so nothing clicks or distorts.
+var badSounds = 0
+for effect in SoundEffect.all {
+    let samples = SoundSynth.samples(for: effect)
+    let loudest = samples.reduce(Float(0)) { max($0, abs($1)) }
+    let edges = max(abs(samples.first ?? 1), abs(samples.last ?? 1))
+    if !(loudest > 0.2 && loudest <= 0.71 && edges < 0.001) || samples.contains(where: { !$0.isFinite }) {
+        badSounds += 1
+        print("Sound \(effect) is out of range: loudest \(loudest), edges \(edges)")
+    }
+}
+print("\(SoundEffect.all.count - badSounds) of \(SoundEffect.all.count) sounds are in range")
+exit(failures == 0 && checked > 0 && badSounds == 0 ? 0 : 1)

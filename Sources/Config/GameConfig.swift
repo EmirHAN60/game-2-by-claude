@@ -55,6 +55,14 @@ struct GameConfig {
     var retryDelay = 0.35
     /// Time the dot takes to cross the ring on screen. The rules switch sides at once.
     var flipSeconds = 0.08
+    /// Time a new spark or spike takes to grow to full size.
+    var growSeconds = 0.14
+    /// How long the dot's trail stays visible.
+    var trailSeconds = 0.2
+    /// How long the ring shakes after a crash. It does not shake when Reduce Motion is on.
+    var shakeSeconds = 0.3
+    /// How far the ring shakes, as a share of its radius.
+    var shakeDistance = 0.07
     /// Longest frame the game catches up on, in seconds.
     var longestFrame = 0.05
 

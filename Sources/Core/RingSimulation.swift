@@ -14,6 +14,9 @@ struct RingSimulation {
     /// The spike that ended the run.
     private(set) var killer: Spike?
 
+    /// What happened since the caller last took the events.
+    private var events: [RingEvent] = []
+
     private var random: SeededRandom
     private var nextID = 1
     private var openingIndex = 0
@@ -46,6 +49,7 @@ struct RingSimulation {
         guard !isOver else { return }
         leaveSpike(cause: .flip)
         isInside.toggle()
+        report(.flip, travel: travel, isInside: isInside)
     }
 
     /// Advances the run by one fixed step.
@@ -63,19 +67,36 @@ struct RingSimulation {
         killer = spikes.first {
             $0.isInside == side && now - $0.travel > 0.5 && Ring.distance($0.travel, now) < hit
         }
-        if killer == nil { planSparks() }
+        if killer == nil {
+            planSparks()
+        } else {
+            report(.crash, travel: travel, isInside: isInside)
+        }
+    }
+
+    /// Hands over the events and empties the list.
+    mutating func takeEvents() -> [RingEvent] {
+        defer { events.removeAll(keepingCapacity: true) }
+        return events
+    }
+
+    private mutating func report(_ kind: RingEvent.Kind, travel: Double, isInside: Bool) {
+        events.append(RingEvent(kind: kind, travel: travel, isInside: isInside))
     }
 
     private mutating func passSparks() {
         let reach = config.sparkCatchDegrees / 360
         for index in sparks.indices.reversed() {
-            let ahead = sparks[index].travel - travel
-            if abs(ahead) <= reach && sparks[index].isInside == isInside {
+            let spark = sparks[index]
+            let ahead = spark.travel - travel
+            if abs(ahead) <= reach && spark.isInside == isInside {
                 sparks.remove(at: index)
                 score += 1
+                report(.spark, travel: spark.travel, isInside: spark.isInside)
             } else if ahead < -reach {
                 sparks.remove(at: index)
                 leaveSpike(cause: .missedSpark)
+                report(.missedSpark, travel: spark.travel, isInside: spark.isInside)
             }
         }
     }

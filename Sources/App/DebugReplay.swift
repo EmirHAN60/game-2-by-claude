@@ -1,29 +1,19 @@
 #if DEBUG
 import Foundation
 
-/// A recorded run given as launch arguments: -replaySeed 7 -replayTaps 120,340 -replaySteps 900
+/// A recorded run given as launch arguments: -replaySeed 7 -replayTaps 120,340
+/// It plays at normal speed. With -replayStop 900 it jumps to that step and freezes for a screenshot.
 struct DebugReplay {
     let seed: UInt32
     let taps: Set<Int>
-    let steps: Int
+    let stopStep: Int?
 
     static func fromLaunchArguments() -> DebugReplay? {
         let defaults = UserDefaults.standard
-        guard
-            let seed = defaults.string(forKey: "replaySeed").flatMap({ UInt32($0) }),
-            let steps = defaults.string(forKey: "replaySteps").flatMap({ Int($0) })
-        else { return nil }
+        guard let seed = defaults.string(forKey: "replaySeed").flatMap({ UInt32($0) }) else { return nil }
         let taps = (defaults.string(forKey: "replayTaps") ?? "").split(separator: ",").compactMap { Int($0) }
-        return DebugReplay(seed: seed, taps: Set(taps), steps: steps)
-    }
-
-    func play(config: GameConfig) -> RingSimulation {
-        var simulation = RingSimulation(config: config, seed: seed)
-        for step in 0..<steps where !simulation.isOver {
-            if taps.contains(step) { simulation.flip() }
-            simulation.step()
-        }
-        return simulation
+        let stop = defaults.string(forKey: "replayStop").flatMap { Int($0) }
+        return DebugReplay(seed: seed, taps: Set(taps), stopStep: stop)
     }
 }
 #endif
