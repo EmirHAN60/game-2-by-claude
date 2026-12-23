@@ -371,7 +371,9 @@ const language = (() => {
   return 'en';
 })();
 document.documentElement.lang = language;
-const say = (key, value = '') => TEXTS[language][key].replace('{}', value);
+// Exists only in this playtest page, so it is not translated.
+const SHOW_ADS_AGAIN = 'Playtest: bring the ads back';
+const say = (key, value = '') => (TEXTS[language][key] ?? key).replace('{}', value);
 
 // The best score and the pretend purchase stay in this browser where it allows that.
 const keep = (key, value) => { try { localStorage.setItem('aftermark-' + key, value); } catch { return; } };
@@ -411,6 +413,7 @@ function showPretendAd(name, seconds, done) {
   pacing.adShown(clock); phase = 'pretend'; pretend = { name, left: seconds, done };
 }
 function removeAds() { adsRemoved = true; keep('adsRemoved', 'yes'); notice = 'adsRemoved'; }
+function bringAdsBack() { adsRemoved = false; keep('adsRemoved', 'no'); notice = ''; pacing = new AdPacing(CONFIG, clock); }
 function handleEvents() {
   for (const e of game.events) {
     if (e.kind === 'flip') sound.play(e.inside ? 'flipIn' : 'flipOut');
@@ -584,7 +587,10 @@ function draw() {
     pill('skip', left + skip / 2, buttonY, size, skip, false, retry);
     pill('watchVideo', left + skip + gap + watch / 2, buttonY, size, watch, true, watchVideo);
   }
-  if (phase === 'ready' && !adsRemoved) pill('removeAds', middle, buttonY, small, pillWidth('removeAds', small, width - 32), false, removeAds);
+  if (phase === 'ready') {
+    const label = adsRemoved ? SHOW_ADS_AGAIN : 'removeAds';
+    pill(label, middle, buttonY, small, pillWidth(label, small, width - 32), false, adsRemoved ? bringAdsBack : removeAds);
+  }
   if (phase === 'pretend') {
     g.fillStyle = 'rgba(5, 8, 18, 0.94)'; g.fillRect(0, 0, width, height);
     write(pretend.name, middle, height * 0.42, R * 0.2, COLORS.text, 700);
