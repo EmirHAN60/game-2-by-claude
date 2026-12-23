@@ -1,0 +1,86 @@
+name: Build and check
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the Swift rules with runs recorded in the browser version
+        run: |
+          swiftc -O -o "$RUNNER_TEMP/checks" Sources/Core/*.swift Sources/Config/GameConfig.swift .github/checks/main.swift
+          "$RUNNER_TEMP/checks" .github/checks/recorded-runs.txt
+
+  simulator:
+    # GitHub sometimes has no free Mac of one kind, so ask for two and use whichever starts.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project Aftermark.xcodeproj -scheme Aftermark -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning:|BUILD'
+
+      - name: Build the release version for iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project Aftermark.xcodeproj -scheme Aftermark -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/release" \
+            CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning:|BUILD'
+
+      - name: Take screenshots in the iPhone simulator
+        run: |
+          app="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Aftermark.app"
+          mkdir -p "$RUNNER_TEMP/shots"
+          device=$(xcrun simctl list devices available | grep -E 'iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b > /dev/null
+          xcrun simctl install "$device" "$app"
+          taps=$(grep '^18;' .github/checks/recorded-runs.txt | cut -d';' -f2)
+          shot() {
+            name=$1; shift
+            xcrun simctl launch --terminate-running-process "$device" com.example.aftermark "$@"
+            sleep 12
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/shots/$name.png"
+            xcrun simctl spawn "$device" launchctl list | grep com.example.aftermark
+          }
+          shot 1-ready
+          shot 2-playing -replaySeed 18 -replayTaps "$taps" -replaySteps 5000
+          shot 3-over -replaySeed 18 -replayTaps "$taps" -replaySteps 9000
+
+      # Lets tools that can read logs, but not download artifacts, see the pictures.
+      - name: Print small screenshots to the log
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for png in *.png; do
+            sips -s format jpeg -s formatOptions 80 --resampleWidth 600 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "IMAGE-BEGIN ${png%.png}"
+            base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
+            echo "IMAGE-END"
+          done

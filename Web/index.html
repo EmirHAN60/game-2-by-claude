@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Aftermark playtest</title>
+<meta name="claude:search" content="Aftermark is a one-tap arcade game prototype. A dot circles a ring, a tap flips it between the outside and the inside, and every flip or missed spark becomes a spike one lap later. Dark screen with a cyan dot, white sparks and magenta spikes.">
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;margin:0 auto;height:100%;cursor:pointer;outline:none}
+</style></head><body>
+<canvas id="game" tabindex="0" aria-label="Aftermark. Tap, click or press space to switch sides of the ring."></canvas>
+<script>
+{
+// ---- Tunable numbers. Keep in step with Sources/Config/GameConfig.swift. ----
+const CONFIG = {
+  stepSeconds: 1 / 120,
+  lapSecondsStart: 3.3,        // seconds for one lap at the start
+  lapSecondsPeak: 2.3,         // seconds for one lap at full difficulty
+  rampSeconds: 60,             // difficulty stops rising here
+  sparksPerLapStart: 2.6,
+  sparksPerLapPeak: 4,
+  spikeHitDegrees: 7,          // half width of the deadly zone around a spike
+  sparkCatchDegrees: 8,        // half width of the zone where a spark is caught
+  wallGapDegrees: 32,          // a spike never forms closer than this to one on the other side
+  lookaheadLaps: 0.7,          // how far ahead sparks appear
+  sparkJitter: 0.22,           // random shift of a spark, as a share of the spacing
+  sideSwitchChance: 0.62,      // chance that the next spark is on the other side
+  openingSparks: [{ travel: 0.35, inside: false }, { travel: 0.75, inside: true }, { travel: 1.15, inside: false }],
+  routeStepDegrees: 2,
+  routeMarginDegrees: 3,       // extra room the fairness check wants around spikes
+  routeTapGapSeconds: 0.22     // quickest pair of taps the fairness check may ask for
+};
+
+// ---- Rules. No drawing in here. Travel is measured in laps since the start. ----
+class SeededRandom {
+  constructor(seed) { this.state = seed >>> 0; }
+  next() {
+    this.state = (this.state + 0x6D2B79F5) >>> 0;
+    let t = this.state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t = (t ^ (t + Math.imul(t ^ (t >>> 7), t | 61))) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
+const lapDistance = (a, b) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d); };
+
+class RingSimulation {
+  constructor(config, seed) {
+    this.config = config;
+    this.random = new SeededRandom(seed);
+    this.travel = 0; this.elapsed = 0; this.inside = false;
+    this.spikes = []; this.sparks = []; this.score = 0; this.killer = null;
+    this.nextID = 1; this.openingIndex = 0; this.lastSlot = 0; this.lastSparkInside = false;
+    this.events = [];
+    this.planSparks();
+  }
+  get ramp() { return Math.min(1, this.elapsed / this.config.rampSeconds); }
+  get lapSeconds() { const c = this.config; return c.lapSecondsStart + (c.lapSecondsPeak - c.lapSecondsStart) * this.ramp; }
+  get sparksPerLap() { const c = this.config; return c.sparksPerLapStart + (c.sparksPerLapPeak - c.sparksPerLapStart) * this.ramp; }
+  get isOver() { return this.killer !== null; }
+
+  flip() {
+    if (this.isOver) return;
+    this.leaveSpike(this.inside, 'flip');
+    this.inside = !this.inside;
+    this.events.push('flip');
+  }
+  leaveSpike(inside, cause) {
+    const gap = this.config.wallGapDegrees / 360;
+    if (this.spikes.some(s => s.inside !== inside && lapDistance(s.travel, this.travel) < gap)) return;
+    this.spikes.push({ id: this.nextID++, travel: this.travel, inside, cause, madeAt: this.elapsed });
+  }
+  step() {
+    if (this.isOver) return;
+    const c = this.config, dt = c.stepSeconds;
+    this.elapsed += dt;
+    this.travel += dt / this.lapSeconds;
+    const reach = c.sparkCatchDegrees / 360, hit = c.spikeHitDegrees / 360;
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i], ahead = s.travel - this.travel;
+      if (Math.abs(ahead) <= reach && s.inside === this.inside) {
+        this.sparks.splice(i, 1); this.score += 1; this.events.push('spark');
+      } else if (ahead < -reach) {
+        this.sparks.splice(i, 1); this.leaveSpike(this.inside, 'miss'); this.events.push('miss');
+      }
+    }
+    this.spikes = this.spikes.filter(s => this.travel < s.travel + 1 + hit * 1.5);
+    this.killer = this.spikes.find(s => s.inside === this.inside && this.travel - s.travel > 0.5
+      && lapDistance(s.travel, this.travel) < hit) || null;
+    if (this.killer) { this.events.push('crash'); return; }
+    this.planSparks();
+  }
+
+  // Sparks appear only where a safe route exists.
+  planSparks() {
+    const c = this.config;
+    while (true) {
+      if (this.openingIndex < c.openingSparks.length) {
+        const s = c.openingSparks[this.openingIndex];
+        if (s.travel > this.travel + c.lookaheadLaps) return;
+        this.openingIndex += 1; this.lastSlot = s.travel; this.lastSparkInside = s.inside;
+        this.addSpark(s.travel, s.inside);
+        continue;
+      }
+      const spacing = 1 / this.sparksPerLap, slot = this.lastSlot + spacing;
+      if (slot > this.travel + c.lookaheadLaps) return;
+      this.lastSlot = slot;
+      const place = slot + (this.random.next() * 2 - 1) * c.sparkJitter * spacing;
+      const inside = this.random.next() < c.sideSwitchChance ? !this.lastSparkInside : this.lastSparkInside;
+      if (this.canReach(place, inside)) this.addSpark(place, inside);
+      else if (this.canReach(place, !inside)) this.addSpark(place, !inside);
+    }
+  }
+  addSpark(travel, inside) { this.sparks.push({ id: this.nextID++, travel, inside }); this.lastSparkInside = inside; }
+  canReach(travel, inside) {
+    const wanted = this.sparks.concat([{ travel, inside }]);
+    if (this.hasRoute(wanted)) return true;
+    return !this.hasRoute(this.sparks) && this.hasRoute([{ travel, inside }]);
+  }
+  isBlocked(at, inside, half) {
+    return this.spikes.some(s => s.inside === inside && at < s.travel + 1 + half && at - s.travel > 0.5
+      && lapDistance(s.travel, at) < half);
+  }
+  hasRoute(sparks) {
+    const c = this.config, stepLaps = c.routeStepDegrees / 360;
+    const half = (c.spikeHitDegrees + c.routeMarginDegrees) / 360;
+    const gap = Math.max(1, Math.ceil(c.routeTapGapSeconds / this.lapSeconds / stepLaps));
+    const end = sparks.reduce((m, s) => Math.max(m, s.travel), this.travel) + half;
+    // waits[side] = steps since the last tap on the best route there, or -1 when there is no route.
+    let waits = this.inside ? [-1, gap] : [gap, -1];
+    for (let i = 1; this.travel + i * stepLaps <= end; i++) {
+      const at = this.travel + i * stepLaps, next = [-1, -1];
+      for (let side = 0; side < 2; side++) {
+        const inside = side === 1;
+        if (this.isBlocked(at, inside, half)) continue;
+        if (sparks.some(s => s.inside !== inside && Math.abs(s.travel - at) <= stepLaps / 2)) continue;
+        const stay = waits[side] >= 0 ? Math.min(gap, waits[side] + 1) : -1;
+        const cross = waits[1 - side] >= gap ? 0 : -1;
+        next[side] = Math.max(stay, cross);
+      }
+      if (next[0] < 0 && next[1] < 0) return false;
+      waits = next;
+    }
+    return true;
+  }
+}
+
+// ---- Drawing and input. ----
+const COLORS = { ground: '#0b1020', ring: '#5b6a9a', dot: '#35e6ff', spark: '#ffffff', spike: '#ff3d9a', text: '#e8ecff', quiet: '#9aa7d4' };
+const RETRY_DELAY = 0.35, FLIP_SECONDS = 0.08;
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let width = 0, height = 0, phase = 'ready', game = null, best = 0, newBest = false, hasFlipped = false;
+let lane = 1, overTime = 0, leftover = 0, lastFrame = 0;
+
+const newGame = () => new RingSimulation(CONFIG, Math.floor(Math.random() * 4294967296));
+function start() { game = newGame(); phase = 'playing'; lane = 1; leftover = 0; }
+function press() {
+  if (phase === 'playing') { game.flip(); hasFlipped = true; }
+  else if (phase === 'paused') phase = 'playing';
+  else if (phase === 'ready' || overTime >= RETRY_DELAY) start();
+}
+function finish() {
+  phase = 'over'; overTime = 0;
+  newBest = game.score > best; best = Math.max(best, game.score);
+}
+function advance(seconds) {
+  if (phase === 'over') overTime += seconds;
+  if (phase !== 'playing') return;
+  leftover += seconds;
+  while (leftover >= CONFIG.stepSeconds && phase === 'playing') {
+    leftover -= CONFIG.stepSeconds; game.step(); game.events.length = 0;
+    if (game.isOver) finish();
+  }
+  const target = game.inside ? -1 : 1, move = 2 * seconds / FLIP_SECONDS;
+  lane += Math.max(-move, Math.min(move, target - lane));
+}
+
+function resize() {
+  const ratio = window.devicePixelRatio || 1;
+  height = window.innerHeight; width = Math.min(window.innerWidth, height * 0.62);
+  canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+  canvas.style.width = width + 'px';
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+function write(text, y, size, color, weight = 600) {
+  g.font = `${weight} ${size}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, width / 2, y, width - 32);
+}
+function draw() {
+  const R = Math.min(width * 0.36, height * 0.27), cx = width / 2, cy = height * 0.47;
+  const point = (travel, radius) => {
+    const a = travel * 2 * Math.PI;
+    return [cx + Math.sin(a) * radius, cy - Math.cos(a) * radius];
+  };
+  const disc = (travel, radius, size, color, alpha = 1) => {
+    const [x, y] = point(travel, radius);
+    g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); g.arc(x, y, size, 0, 7); g.fill(); g.globalAlpha = 1;
+  };
+  const spike = (s, color) => {
+    const side = s.inside ? -1 : 1, base = R + side * R * 0.015, half = 4.5 / 360;
+    g.fillStyle = color; g.beginPath();
+    g.moveTo(...point(s.travel - half, base)); g.lineTo(...point(s.travel, R + side * R * 0.25));
+    g.lineTo(...point(s.travel + half, base)); g.fill();
+  };
+  g.fillStyle = COLORS.ground; g.fillRect(0, 0, width, height);
+  g.strokeStyle = COLORS.ring; g.lineWidth = R * 0.03; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+
+  for (const s of game.sparks) {
+    const [x, y] = point(s.travel, R + (s.inside ? -1 : 1) * R * 0.13), size = R * 0.075;
+    g.fillStyle = COLORS.spark; g.beginPath();
+    g.moveTo(x, y - size); g.lineTo(x + size, y); g.lineTo(x, y + size); g.lineTo(x - size, y); g.fill();
+  }
+  for (const s of game.spikes) spike(s, COLORS.spike);
+  if (phase === 'over') {
+    // Point at the spike that ended the run and show where the dot was when it was made.
+    const k = game.killer, blink = Math.floor(overTime / 0.12) % 2 === 0 && overTime < 0.72;
+    spike(k, blink ? COLORS.spark : COLORS.spike);
+    const [x, y] = point(k.travel, R + (k.inside ? -1 : 1) * R * 0.13);
+    g.strokeStyle = COLORS.spark; g.lineWidth = 2; g.beginPath(); g.arc(x, y, R * 0.21, 0, 7); g.stroke();
+  }
+  disc(game.travel, R + lane * R * 0.13, R * 0.085, COLORS.dot, phase === 'over' ? 0.55 : 1);
+
+  const big = R * 0.5, small = Math.max(14, R * 0.125);
+  if (phase === 'ready') {
+    write('Aftermark', cy - R * 0.08, R * 0.24, COLORS.text, 700);
+    write('Tap to start', cy + R * 0.18, small, COLORS.quiet);
+  } else {
+    write(String(game.score), phase === 'over' ? cy - R * 0.1 : cy, big, COLORS.text, 700);
+  }
+  const top = cy - R * 1.62, low = cy + R * 1.55;
+  if (best > 0) write(phase === 'over' && newBest ? 'New best!' : `Best ${best}`, top, small, phase === 'over' && newBest ? COLORS.dot : COLORS.quiet);
+  if (phase === 'over') {
+    const ago = (game.elapsed - game.killer.madeAt).toFixed(1);
+    write('Tap to retry', cy + R * 0.28, small, COLORS.quiet);
+    write(game.killer.cause === 'flip' ? 'You hit your own spike' : 'You hit a spark you missed', low, small * 1.15, COLORS.text);
+    write(game.killer.cause === 'flip' ? `You tapped here ${ago} seconds ago` : `You missed it ${ago} seconds ago`, low + small * 1.7, small, COLORS.quiet);
+  } else if (phase === 'paused') write('Paused. Tap to continue', low, small, COLORS.text);
+  else if (phase === 'playing' && !hasFlipped) write('Tap to switch sides', low, small, COLORS.text);
+}
+function frame(now) {
+  advance(Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)));
+  lastFrame = now; draw(); requestAnimationFrame(frame);
+}
+
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); canvas.focus(); press(); });
+addEventListener('keydown', e => {
+  if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); press(); }
+});
+const pause = () => { if (phase === 'playing') phase = 'paused'; };
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('resize', resize);
+resize(); game = newGame(); requestAnimationFrame(frame);
+}
+</script></body></html>
